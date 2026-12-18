@@ -103,9 +103,10 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.themeMode == mode,
                                 onClick = { onUpdateSettings { it.copy(themeMode = mode) } },
-                                shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size)
+                                shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size),
+                                icon = {}
                             ) {
-                                Text(mode.label, maxLines = 1)
+                                Text(mode.label, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -248,9 +249,10 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.folderSortOrder == order,
                                 onClick = { onUpdateSettings { it.copy(folderSortOrder = order) } },
-                                shape = SegmentedButtonDefaults.itemShape(idx, FolderSortOrder.entries.size)
+                                shape = SegmentedButtonDefaults.itemShape(idx, FolderSortOrder.entries.size),
+                                icon = {}
                             ) {
-                                Text(order.label, maxLines = 1)
+                                Text(order.label, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -261,14 +263,15 @@ fun SettingsScreen(
                     Text("Vista predeterminada de archivos", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(10.dp))
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        val modes = listOf(FileViewMode.LIST to "Lista (con rutas)", FileViewMode.GRID to "Cuadrícula")
+                        val modes = listOf(FileViewMode.LIST to "Lista (rutas)", FileViewMode.GRID to "Cuadrícula")
                         modes.forEachIndexed { idx, (mode, label) ->
                             SegmentedButton(
                                 selected = settings.defaultFileViewMode == mode,
                                 onClick = { onUpdateSettings { it.copy(defaultFileViewMode = mode) } },
-                                shape = SegmentedButtonDefaults.itemShape(idx, modes.size)
+                                shape = SegmentedButtonDefaults.itemShape(idx, modes.size),
+                                icon = {}
                             ) {
-                                Text(label, maxLines = 1)
+                                Text(label, maxLines = 1, softWrap = false)
                             }
                         }
                     }

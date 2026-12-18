@@ -288,7 +288,7 @@ fun BatchEditorScreen(
                                 Text(
                                     text = DateCalculator.formatDisplayDate(firstItem.effectiveDateMillis, config.zoneId, use24h),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
                                 )
                             }
                             if (firstTargetDate != null) {
@@ -306,8 +306,8 @@ fun BatchEditorScreen(
                                     Text(
                                         text = DateCalculator.formatDisplayDate(firstTargetDate, config.zoneId, use24h),
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
                             }
@@ -418,9 +418,10 @@ fun BatchEditorScreen(
                         SegmentedButton(
                             selected = config.dateMode == mode,
                             onClick = { onUpdateConfig { it.copy(dateMode = mode) } },
-                            shape = SegmentedButtonDefaults.itemShape(index, modes.size)
+                            shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                            icon = {}
                         ) {
-                            Text(label, maxLines = 1)
+                            Text(label, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -567,9 +568,10 @@ fun BatchEditorScreen(
                         SegmentedButton(
                             selected = config.gpsMode == mode,
                             onClick = { onUpdateConfig { it.copy(gpsMode = mode) } },
-                            shape = SegmentedButtonDefaults.itemShape(index, modes.size)
+                            shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                            icon = {}
                         ) {
-                            Text(label, maxLines = 1)
+                            Text(label, maxLines = 1, softWrap = false)
                         }
                     }
                 }

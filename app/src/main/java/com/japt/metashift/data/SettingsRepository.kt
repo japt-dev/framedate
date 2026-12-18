@@ -11,9 +11,9 @@ enum class ThemeMode(val label: String) {
 }
 
 enum class FolderSortOrder(val label: String) {
-    RECENT("Más recientes"),
-    NAME_ASC("Nombre (A–Z)"),
-    COUNT_DESC("Más archivos")
+    RECENT("Recientes"),
+    NAME_ASC("Nombre"),
+    COUNT_DESC("Cantidad")
 }
 
 data class AppSettings(

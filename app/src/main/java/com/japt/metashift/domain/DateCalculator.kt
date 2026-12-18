@@ -130,7 +130,7 @@ object DateCalculator {
             oldest.year == newest.year ->
                 "${compactDayMonthFormatter.format(oldest)} – ${shortDateFormatter.format(newest)}"
             else ->
-                "${compactShortYearFormatter.format(oldest)} – ${compactShortYearFormatter.format(newest)}"
+                "${compactShortYearFormatter.format(oldest)}–${compactShortYearFormatter.format(newest)}"
         }
     }
 }
