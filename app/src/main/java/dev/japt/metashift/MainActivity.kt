@@ -39,6 +39,7 @@ import dev.japt.metashift.ui.AppScreen
 import dev.japt.metashift.ui.MetaShiftViewModel
 import dev.japt.metashift.ui.screens.BatchEditorScreen
 import dev.japt.metashift.ui.screens.GalleryScreen
+import dev.japt.metashift.ui.screens.OnboardingScreen
 import dev.japt.metashift.ui.screens.ResultsScreen
 import dev.japt.metashift.ui.screens.SettingsScreen
 import dev.japt.metashift.ui.theme.MetaShiftTheme
@@ -247,7 +248,8 @@ private fun MetaShiftApp(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(uiState.screen) {
+        if (uiState.screen != AppScreen.GALLERY) return@LaunchedEffect
         val hasFullMedia = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) ==
                 PackageManager.PERMISSION_GRANTED ||
@@ -262,7 +264,9 @@ private fun MetaShiftApp(
             PackageManager.PERMISSION_GRANTED
 
         if (hasFullMedia || hasPartialMedia) {
-            viewModel.onPermissionResult(granted = hasFullMedia, partial = hasPartialMedia)
+            if (!uiState.hasGalleryPermission) {
+                viewModel.onPermissionResult(granted = hasFullMedia, partial = hasPartialMedia)
+            }
         } else {
             galleryPermissionLauncher.launch(requiredGalleryPermissions)
         }
@@ -275,7 +279,7 @@ private fun MetaShiftApp(
         }
     }
 
-    BackHandler(enabled = uiState.screen != AppScreen.GALLERY && !uiState.isApplyingBatch) {
+    BackHandler(enabled = uiState.screen != AppScreen.GALLERY && uiState.screen != AppScreen.ONBOARDING && !uiState.isApplyingBatch) {
         viewModel.navigateBackToGallery(shouldRefresh = uiState.screen == AppScreen.RESULTS)
     }
 
@@ -288,6 +292,12 @@ private fun MetaShiftApp(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { _ ->
         when (uiState.screen) {
+            AppScreen.ONBOARDING -> {
+                OnboardingScreen(
+                    onFinish = viewModel::completeOnboarding
+                )
+            }
+
             AppScreen.GALLERY -> {
                 GalleryScreen(
                     uiState = uiState,
@@ -391,7 +401,8 @@ private fun MetaShiftApp(
                     settings = uiState.settings,
                     onBack = { viewModel.navigateBackToGallery(shouldRefresh = false) },
                     onUpdateSettings = viewModel::updateSettings,
-                    onResetDefaults = viewModel::resetSettingsToDefaults
+                    onResetDefaults = viewModel::resetSettingsToDefaults,
+                    onShowOnboarding = viewModel::openOnboardingGuide
                 )
             }
         }
