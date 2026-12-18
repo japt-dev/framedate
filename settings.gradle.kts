@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MetaShift"
+rootProject.name = "FrameDate"
 include(":app")

@@ -1,4 +1,4 @@
-# Decision Log — MetaShift
+# Decision Log — FrameDate
 
 ## 2026-12-18 — App nativa Android (Kotlin + Jetpack Compose) vs PWA
 - **Decisión:** Construir app nativa Android (APK instalable) en lugar de PWA.
@@ -19,5 +19,5 @@
 ## 2026-12-18 — Versionado SemVer y Git
 - **Decisión:** Usar Git en rama `main` con Conventional Commits y SemVer (`versionName = "1.0.0"`, `versionCode = 1`).
 
-## 2026-12-18 — Application ID definitivo para Play Store (`dev.japt.metashift`)
-- **Decisión:** Migrar `applicationId` / package de `com.japt.metashift` a `dev.japt.metashift` antes del primer release en Google Play Store (dominio oficial del desarrollador: `japt.dev`).
+## 2026-12-18 — Application ID definitivo para Play Store (`dev.japt.framedate`)
+- **Decisión:** Migrar `applicationId` / package de `com.japt.framedate` a `dev.japt.framedate` antes del primer release en Google Play Store (dominio oficial del desarrollador: `japt.dev`).

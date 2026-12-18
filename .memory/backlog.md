@@ -1,4 +1,4 @@
-# Roadmap & Backlog — MetaShift
+# Roadmap & Backlog — FrameDate
 
 ## v1.4.0 — Flujo rápido + Privacidad (Completado)
 - [x] Extraer fecha desde el nombre de archivo (`FilenameDateParser`) + unit tests.

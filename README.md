@@ -1,4 +1,4 @@
-# MetaShift
+# FrameDate
 
 **Open-source Android batch metadata editor for photos & videos — built for Google Photos accuracy, zero quality loss, and 100% on-device privacy.**
 
@@ -16,7 +16,7 @@ Cuando recibes fotos o videos de una fotógrafa, una cámara con el reloj descon
 
 Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos metadatos internos y termina mezclando tus recuerdos en el año equivocado.
 
-**MetaShift** corrige fechas, ubicación GPS, descripción, autor/copyright y privacidad de **carpetas enteras o lotes de archivos en segundos directamente desde tu celular**, antes de subirlos a la nube.
+**FrameDate** corrige fechas, ubicación GPS, descripción, autor/copyright y privacidad de **carpetas enteras o lotes de archivos en segundos directamente desde tu celular**, antes de subirlos a la nube.
 
 ---
 
@@ -33,7 +33,7 @@ Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos 
 
 ---
 
-## Capturas reales (`dev.japt.metashift`)
+## Capturas reales (`dev.japt.framedate`)
 
 | Editor en lote + Presets rápidos | Inspector completo de metadatos |
 | :---: | :---: |
@@ -49,7 +49,7 @@ Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos 
 
 ### 1. Edición inteligente de fechas y horas
 - **Desplazar (`Mover`):** suma o resta años, meses, días, horas, minutos y segundos (con atajos rápidos como `+1 año`, `-1 año`, `+1 mes`, `+1 día`) preservando el orden y la diferencia exacta entre cada foto.
-- **Sincronizar con foto de referencia:** elige una foto de tu propio celular tomada en el mismo evento y MetaShift calcula automáticamente el desfase exacto (`delta`) para todo el lote de otra cámara.
+- **Sincronizar con foto de referencia:** elige una foto de tu propio celular tomada en el mismo evento y FrameDate calcula automáticamente el desfase exacto (`delta`) para todo el lote de otra cámara.
 - **Fecha fija secuencial:** asigna una fecha/hora base con incremento configurable (`1 s`, `5 s`, `10 s`, `1 min`) por archivo para mantener el orden en Google Photos.
 - **Extraer fecha del nombre:** restaura fechas perdidas de WhatsApp (`IMG-20251218-WA0001.jpg`), Google Pixel (`PXL_YYYYMMDD_HHMMSSmmm`), Samsung (`YYYYMMDD_HHMMSS`) y nombres ISO (`YYYY-MM-DD`).
 
@@ -61,7 +61,7 @@ Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos 
 
 ### 3. Navegación, Flujo Pro y Seguridad
 - **Carpetas y Archivos con rutas reales:** navega por carpetas (`/DCIM/Camera`, `/Download/...`) con rango de fechas visible y botón **Editar** en 1 toque, o abre cualquier carpeta del sistema de forma **recursiva** (`OpenDocumentTree`).
-- **Compartir → MetaShift (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`):** selecciona fotos/videos desde Galería, WhatsApp o Google Files y compártelos directo al editor.
+- **Compartir → FrameDate (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`):** selecciona fotos/videos desde Galería, WhatsApp o Google Files y compártelos directo al editor.
 - **Detector de inconsistencias (`Revisar`):** filtro automático que identifica archivos con fechas futuras, fechas inválidas o desfases entre el nombre y su fecha real.
 - **Presets rápidos personalizados:** guarda y reutiliza tus configuraciones frecuentes.
 - **Deshacer último lote (Undo):** snapshot local de fecha, GPS y descripción originales antes de sobrescribir.

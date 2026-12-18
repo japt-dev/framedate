@@ -1,0 +1,441 @@
+package dev.japt.framedate.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.japt.framedate.BuildConfig
+import dev.japt.framedate.R
+import dev.japt.framedate.data.AppSettings
+import dev.japt.framedate.data.FolderSortOrder
+import dev.japt.framedate.data.ThemeMode
+import dev.japt.framedate.ui.FileViewMode
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    onResetDefaults: () -> Unit,
+    onShowOnboarding: () -> Unit = {}
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val context = LocalContext.current
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            LargeTopAppBar(
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+                title = {
+                    Column {
+                        Text("Ajustes", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Personalización y flujo de metadatos",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            // 1. Appearance (Material You + One UI)
+            SettingsGroup(title = "Apariencia (Material You + One UI)") {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Tema", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(10.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        ThemeMode.entries.forEachIndexed { idx, mode ->
+                            SegmentedButton(
+                                selected = settings.themeMode == mode,
+                                onClick = { onUpdateSettings { it.copy(themeMode = mode) } },
+                                shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size),
+                                icon = {}
+                            ) {
+                                Text(mode.label, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    SettingsDivider()
+                    SettingsSwitchRow(
+                        title = "Color dinámico (Material You)",
+                        subtitle = "Adapta los acentos al fondo de pantalla del sistema",
+                        checked = settings.useDynamicColor,
+                        onCheckedChange = { v -> onUpdateSettings { it.copy(useDynamicColor = v) } }
+                    )
+                }
+
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = "Negro AMOLED puro",
+                    subtitle = "Usa #000000 en modo oscuro estilo One UI (ahorra batería)",
+                    checked = settings.amoledBlack,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(amoledBlack = v) } }
+                )
+            }
+
+            // 2. Save & Export Workflow (Lightroom / ExifToolGUI / XnView MP style)
+            SettingsGroup(title = "Guardado y exportación") {
+                SettingsSwitchRow(
+                    title = "Sobrescribir originales por defecto",
+                    subtitle = if (settings.defaultOverwriteOriginals) {
+                        "Edita in-place (0% pérdida de calidad en JPG/PNG/MP4)"
+                    } else {
+                        "Siempre guarda copias seguras sin tocar originales"
+                    },
+                    checked = settings.defaultOverwriteOriginals,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(defaultOverwriteOriginals = v) } }
+                )
+
+                SettingsDivider()
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Carpeta destino para copias", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Se guardarán en Pictures/${settings.copyFolderName.ifBlank { "FrameDate" }} y Movies/${settings.copyFolderName.ifBlank { "FrameDate" }}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = settings.copyFolderName,
+                        onValueChange = { txt -> onUpdateSettings { it.copy(copyFolderName = txt) } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        placeholder = { Text("FrameDate") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text("Prefijo de copias (opcional)", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(
+                        value = settings.copyFilePrefix,
+                        onValueChange = { txt -> onUpdateSettings { it.copy(copyFilePrefix = txt) } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        placeholder = { Text("fixed_ (déjalo vacío para no agregar prefijo)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = "Renombrar copias por fecha",
+                    subtitle = "Usa IMG_yyyyMMdd_HHmmss / VID_yyyyMMdd_HHmmss (como Photo Mechanic)",
+                    checked = settings.renameCopiesByDate,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(renameCopiesByDate = v) } }
+                )
+
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = "Convertir HEIC a JPEG automáticamente",
+                    subtitle = "Garantiza que Google Photos lea el EXIF de fotos de iPhone",
+                    checked = settings.defaultConvertHeicToJpeg,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(defaultConvertHeicToJpeg = v) } }
+                )
+
+                if (settings.defaultConvertHeicToJpeg) {
+                    SettingsDivider()
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Calidad JPEG para conversión HEIC", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(90, 95, 100).forEach { q ->
+                                FilterChip(
+                                    selected = settings.heicJpegQuality == q,
+                                    onClick = { onUpdateSettings { it.copy(heicJpegQuality = q) } },
+                                    label = { Text("$q%") },
+                                    shape = CircleShape
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Date, Time & Browsing (DigiKam / Bridge style)
+            SettingsGroup(title = "Fechas y navegación") {
+                SettingsSwitchRow(
+                    title = "Formato de 24 horas",
+                    subtitle = if (settings.use24HourFormat) "Ejemplo: 18/12/2026 14:30:00" else "Ejemplo: 18/12/2026 02:30:00 PM",
+                    checked = settings.use24HourFormat,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(use24HourFormat = v) } }
+                )
+
+                SettingsDivider()
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Incremento por archivo (Fecha fija)", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Separación entre cada foto para mantener el orden secuencial",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1 to "1 s", 5 to "5 s", 10 to "10 s", 60 to "1 min").forEach { (sec, label) ->
+                            FilterChip(
+                                selected = settings.fixedDateIncrementSeconds == sec,
+                                onClick = { onUpdateSettings { it.copy(fixedDateIncrementSeconds = sec) } },
+                                label = { Text(label) },
+                                shape = CircleShape
+                            )
+                        }
+                    }
+                }
+
+                SettingsDivider()
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Orden de carpetas", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(10.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        FolderSortOrder.entries.forEachIndexed { idx, order ->
+                            SegmentedButton(
+                                selected = settings.folderSortOrder == order,
+                                onClick = { onUpdateSettings { it.copy(folderSortOrder = order) } },
+                                shape = SegmentedButtonDefaults.itemShape(idx, FolderSortOrder.entries.size),
+                                icon = {}
+                            ) {
+                                Text(order.label, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                }
+
+                SettingsDivider()
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Vista predeterminada de archivos", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(10.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        val modes = listOf(FileViewMode.LIST to "Lista (rutas)", FileViewMode.GRID to "Cuadrícula")
+                        modes.forEachIndexed { idx, (mode, label) ->
+                            SegmentedButton(
+                                selected = settings.defaultFileViewMode == mode,
+                                onClick = { onUpdateSettings { it.copy(defaultFileViewMode = mode) } },
+                                shape = SegmentedButtonDefaults.itemShape(idx, modes.size),
+                                icon = {}
+                            ) {
+                                Text(label, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                }
+
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = "Incluir subcarpetas al abrir carpeta",
+                    subtitle = "Recorre carpetas anidadas automáticamente (ideal para ZIPs descomprimidos)",
+                    checked = settings.includeSubfoldersOnFolderImport,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(includeSubfoldersOnFolderImport = v) } }
+                )
+            }
+
+            // 4. About & Privacy (Play Store requirement)
+            SettingsGroup(title = stringResource(R.string.about_title)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "FrameDate v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "${BuildConfig.APPLICATION_ID} · ${stringResource(R.string.about_offline_badge)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                SettingsDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://japt.dev/framedate/privacy"))
+                                )
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.about_privacy_policy),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.about_privacy_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                SettingsDivider()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onShowOnboarding)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Ver guía de inicio",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Repasa cómo funciona FrameDate en 3 pasos",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // Reset button
+            OutlinedButton(
+                onClick = onResetDefaults,
+                shape = CircleShape,
+                contentPadding = PaddingValues(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.RestartAlt, contentDescription = null)
+                Spacer(Modifier.padding(horizontal = 4.dp))
+                Text("Restablecer valores predeterminados")
+            }
+
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SettingsGroup(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant
+    )
+}

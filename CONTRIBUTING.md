@@ -1,6 +1,6 @@
-# Contributing to MetaShift
+# Contributing to FrameDate
 
-¡Gracias por tu interés en contribuir a **MetaShift**!
+¡Gracias por tu interés en contribuir a **FrameDate**!
 
 ## Principios del proyecto
 - **100% offline y privado:** nunca agregar SDKs de analítica, publicidad ni telemetría.
@@ -9,7 +9,7 @@
 
 ## Flujo de trabajo
 1. Haz fork del repositorio y crea una rama descriptiva (`feat/...`, `fix/...`, `docs/...`).
-2. Escribe o actualiza los unit tests correspondientes en `app/src/test/java/dev/japt/metashift/`.
+2. Escribe o actualiza los unit tests correspondientes en `app/src/test/java/dev/japt/framedate/`.
 3. Verifica antes de abrir tu PR:
    ```bash
    ./gradlew -I gradle/no-cleanup.init.gradle.kts testDebugUnitTest assembleDebug --no-daemon

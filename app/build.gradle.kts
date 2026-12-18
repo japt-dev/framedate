@@ -17,21 +17,21 @@ fun signingValue(propKey: String, envKey: String): String? {
         ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
 }
 
-val releaseStoreFilePath = signingValue("storeFile", "METASHIFT_KEYSTORE_PATH")
-val releaseStorePassword = signingValue("storePassword", "METASHIFT_KEYSTORE_PASSWORD")
-val releaseKeyAlias = signingValue("keyAlias", "METASHIFT_KEY_ALIAS")
-val releaseKeyPassword = signingValue("keyPassword", "METASHIFT_KEY_PASSWORD")
+val releaseStoreFilePath = signingValue("storeFile", "FRAMEDATE_KEYSTORE_PATH")
+val releaseStorePassword = signingValue("storePassword", "FRAMEDATE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "FRAMEDATE_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "FRAMEDATE_KEY_PASSWORD")
 val hasReleaseSigning = !releaseStoreFilePath.isNullOrBlank() &&
     !releaseStorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
 
 android {
-    namespace = "dev.japt.metashift"
+    namespace = "dev.japt.framedate"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.japt.metashift"
+        applicationId = "dev.japt.framedate"
         minSdk = 29
         targetSdk = 35
         versionCode = 9
