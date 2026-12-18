@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -128,7 +129,9 @@ fun GalleryScreen(
     onOpenEditor: () -> Unit,
     onImportFiles: () -> Unit,
     onImportFolder: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onUndoLastBatch: () -> Unit,
+    onDismissUndo: () -> Unit
 ) {
     val context = LocalContext.current
     val imageLoader = remember(context) {
@@ -281,6 +284,53 @@ fun GalleryScreen(
                         onImportFiles = onImportFiles
                     )
                 } else {
+                    // Undo last batch banner (when an overwrite snapshot is available)
+                    val undoSnap = uiState.lastUndoSnapshot
+                    if (undoSnap != null && !isInsideFolder) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Undo,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = "Último lote (${undoSnap.summaryLabel})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(
+                                    onClick = onUndoLastBatch,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                                ) {
+                                    Text("Deshacer", fontWeight = FontWeight.SemiBold)
+                                }
+                                IconButton(onClick = onDismissUndo, modifier = Modifier.size(32.dp)) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = "Descartar historial",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // Compact filter row + 1-tap Edit Folder pill when inside a folder
                     Row(
                         modifier = Modifier

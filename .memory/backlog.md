@@ -5,9 +5,9 @@
 - [x] **Recibir desde "Compartir" (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`):** abrir directo el editor desde Galería, WhatsApp o Files.
 - [x] **Limpiador de privacidad en batch:** borrar GPS, modelo de cámara, lente, software y autor conservando opcionalmente la fecha.
 
-## v1.5.0 — Historial / Deshacer (Undo) + Presets
-- [ ] Guardar snapshot JSON del último lote modificado antes de sobrescribir con botón **Deshacer último lote** + unit tests.
-- [ ] Presets guardados por el usuario (ej. `+1 año`, `WhatsApp`, `Limpiar privacidad`).
+## v1.5.0 — Historial / Deshacer (Undo) + Presets (Completado)
+- [x] Guardar snapshot JSON del último lote modificado antes de sobrescribir con botón **Deshacer último lote** + unit tests.
+- [x] Presets guardados por el usuario (ej. `+1 año`, `WhatsApp`, `Limpiar privacidad`).
 
 ## v1.6.0 — Flujo Pro (Lightroom / DigiKam)
 - [ ] **Sincronizar con foto de referencia:** calcular `delta` automático entre una foto propia y el lote externo.

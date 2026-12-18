@@ -7,7 +7,10 @@
 - [x] Fusión Material You + One UI AMOLED, pantalla de Ajustes persistente, auditoría visual completa de las 7 pantallas.
 
 ## v1.4.0 — Flujo rápido + Privacidad (Etiquetado)
-- [x] `FilenameDateParser` + modo `Nombre` en el editor + `FilenameDateParserTest` (16/16 unit tests PASS).
-- [x] `ACTION_SEND` / `ACTION_SEND_MULTIPLE` en `AndroidManifest.xml` y `MainActivity.kt`.
-- [x] Limpiador de privacidad en batch (`ImageMetadataEditor`, `Mp4MetadataEditor`, `BatchEditorScreen`).
-- [x] Verificado en Galaxy S25 Ultra (0 errores en `logcat`, 11/11 archivos reales detectados por nombre) y etiquetado como `v1.4.0`.
+- [x] `FilenameDateParser`, `ACTION_SEND`/`ACTION_SEND_MULTIPLE`, limpiador de privacidad en batch.
+
+## v1.5.0 — Historial / Deshacer (Undo) + Presets (Etiquetado)
+- [x] `BatchPreset`, `PresetSerializer`, `PresetRepository` + `PresetSerializerTest`.
+- [x] `BatchUndoSnapshot`, `UndoSnapshotSerializer`, `UndoHistoryRepository`, `MediaRepository.restoreFromUndoSnapshot` + `UndoSnapshotSerializerTest`.
+- [x] UI de Presets rápidos en `BatchEditorScreen` y Undo en `GalleryScreen` / `ResultsScreen`.
+- [x] Verificado visualmente en Galaxy S25 Ultra (`COLD` 578 ms, 0 errores `logcat`, 20/20 unit tests PASS, 0 warnings) y etiquetado como `v1.5.0`.

@@ -15,10 +15,13 @@ import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import com.japt.metashift.data.metadata.ImageMetadataEditor
 import com.japt.metashift.data.metadata.Mp4MetadataEditor
+import com.japt.metashift.domain.BatchUndoSnapshot
 import com.japt.metashift.domain.DateCalculator
 import com.japt.metashift.domain.model.BatchEditConfig
 import com.japt.metashift.domain.model.BatchItemResult
 import com.japt.metashift.domain.model.BatchProgress
+import com.japt.metashift.domain.model.DateEditMode
+import com.japt.metashift.domain.model.GpsEditMode
 import com.japt.metashift.domain.model.MediaFormat
 import com.japt.metashift.domain.model.MediaItem
 import com.japt.metashift.domain.model.MediaKind
@@ -337,6 +340,54 @@ class MediaRepository(private val context: Context) {
             val result = processSingleItem(item, targetDate, config)
             results.add(result)
             onProgress(BatchProgress(index + 1, sortedItems.size, item.displayName))
+        }
+        results
+    }
+
+    suspend fun restoreFromUndoSnapshot(
+        snapshot: BatchUndoSnapshot,
+        onProgress: (BatchProgress) -> Unit
+    ): List<BatchItemResult> = withContext(Dispatchers.IO) {
+        val results = mutableListOf<BatchItemResult>()
+        snapshot.entries.forEachIndexed { index, entry ->
+            coroutineContext.ensureActive()
+            onProgress(BatchProgress(index, snapshot.entries.size, entry.displayName))
+            val item = MediaItem(
+                id = entry.uriString.hashCode().toLong(),
+                uri = Uri.parse(entry.uriString),
+                displayName = entry.displayName,
+                mimeType = entry.mimeType,
+                kind = entry.kind,
+                format = entry.format,
+                sizeBytes = 0L,
+                dateTakenMillis = entry.originalDateMillis,
+                exifDateMillis = entry.originalDateMillis,
+                latitude = entry.originalLatitude,
+                longitude = entry.originalLongitude,
+                description = entry.originalDescription,
+                isFromSaf = entry.isFromSaf
+            )
+            val restoreConfig = BatchEditConfig(
+                dateMode = DateEditMode.FIXED,
+                fixedDateTimeMillis = entry.originalDateMillis,
+                incrementSecondsPerItem = false,
+                gpsMode = if (entry.originalLatitude != null && entry.originalLongitude != null) {
+                    GpsEditMode.SET
+                } else {
+                    GpsEditMode.CLEAR
+                },
+                latitude = entry.originalLatitude,
+                longitude = entry.originalLongitude,
+                editDescription = true,
+                description = entry.originalDescription.orEmpty(),
+                overwriteOriginals = true,
+                convertHeicToJpeg = false
+            )
+            val res = processSingleItem(item, entry.originalDateMillis, restoreConfig)
+            results.add(
+                if (res.success) res.copy(message = "Metadatos originales restaurados") else res
+            )
+            onProgress(BatchProgress(index + 1, snapshot.entries.size, entry.displayName))
         }
         results
     }

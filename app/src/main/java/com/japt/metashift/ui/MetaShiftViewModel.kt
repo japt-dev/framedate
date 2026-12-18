@@ -7,9 +7,14 @@ import androidx.lifecycle.viewModelScope
 import com.japt.metashift.data.AppSettings
 import com.japt.metashift.data.FolderSortOrder
 import com.japt.metashift.data.MediaRepository
+import com.japt.metashift.data.PresetRepository
 import com.japt.metashift.data.SettingsRepository
+import com.japt.metashift.data.UndoHistoryRepository
+import com.japt.metashift.domain.BatchPreset
+import com.japt.metashift.domain.BatchUndoSnapshot
 import com.japt.metashift.domain.CoordinateParser
 import com.japt.metashift.domain.DateCalculator
+import com.japt.metashift.domain.UndoEntry
 import com.japt.metashift.domain.model.BatchEditConfig
 import com.japt.metashift.domain.model.BatchItemResult
 import com.japt.metashift.domain.model.BatchProgress
@@ -75,6 +80,8 @@ data class MetaShiftUiState(
     val progress: BatchProgress? = null,
     val results: List<BatchItemResult> = emptyList(),
     val settings: AppSettings = AppSettings(),
+    val presets: List<BatchPreset> = BatchPreset.builtInPresets,
+    val lastUndoSnapshot: BatchUndoSnapshot? = null,
     val snackbarMessage: String? = null
 ) {
     val kindFilteredMedia: List<MediaItem>
@@ -145,16 +152,90 @@ class MetaShiftViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val repository = MediaRepository(application.applicationContext)
     private val settingsRepository = SettingsRepository(application.applicationContext)
+    private val presetRepository = PresetRepository(application.applicationContext)
+    private val undoHistoryRepository = UndoHistoryRepository(application.applicationContext)
 
     private val initialSettings = settingsRepository.load()
     private val _uiState = MutableStateFlow(
         MetaShiftUiState(
             fileViewMode = initialSettings.defaultFileViewMode,
             settings = initialSettings,
+            presets = presetRepository.loadAll(),
+            lastUndoSnapshot = undoHistoryRepository.loadLast(),
             config = buildConfigFromSettings(initialSettings)
         )
     )
     val uiState: StateFlow<MetaShiftUiState> = _uiState.asStateFlow()
+
+    fun applyPreset(preset: BatchPreset) {
+        _uiState.update { state ->
+            state.copy(
+                config = preset.applyTo(state.config),
+                snackbarMessage = "Preset '${preset.name}' aplicado"
+            )
+        }
+    }
+
+    fun saveCurrentAsPreset(name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        val cfg = _uiState.value.config
+        val newPreset = BatchPreset(
+            id = "custom_${System.currentTimeMillis()}",
+            name = clean,
+            dateMode = cfg.dateMode,
+            shiftDelta = cfg.shiftDelta,
+            gpsMode = cfg.gpsMode,
+            stripPrivacyMetadata = cfg.stripPrivacyMetadata,
+            isBuiltIn = false
+        )
+        val updated = presetRepository.saveCustomPreset(newPreset)
+        _uiState.update {
+            it.copy(
+                presets = updated,
+                snackbarMessage = "Preset '$clean' guardado"
+            )
+        }
+    }
+
+    fun deletePreset(presetId: String) {
+        val updated = presetRepository.deleteCustomPreset(presetId)
+        _uiState.update { it.copy(presets = updated) }
+    }
+
+    fun dismissUndoSnapshot() {
+        undoHistoryRepository.clear()
+        _uiState.update { it.copy(lastUndoSnapshot = null) }
+    }
+
+    fun startUndoLastBatch() {
+        val snapshot = _uiState.value.lastUndoSnapshot ?: return
+        if (_uiState.value.isApplyingBatch) return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isApplyingBatch = true,
+                    progress = BatchProgress(0, snapshot.entries.size, "")
+                )
+            }
+            val results = repository.restoreFromUndoSnapshot(
+                snapshot = snapshot,
+                onProgress = { prog -> _uiState.update { it.copy(progress = prog) } }
+            )
+            undoHistoryRepository.clear()
+            _uiState.update {
+                it.copy(
+                    isApplyingBatch = false,
+                    progress = null,
+                    lastUndoSnapshot = null,
+                    results = results,
+                    screen = AppScreen.RESULTS,
+                    snackbarMessage = "Último lote revertido"
+                )
+            }
+        }
+    }
 
     private fun buildConfigFromSettings(s: AppSettings): BatchEditConfig {
         return BatchEditConfig(
@@ -459,10 +540,42 @@ class MetaShiftViewModel(application: Application) : AndroidViewModel(applicatio
                     _uiState.update { it.copy(progress = prog) }
                 }
             )
+            val savedSnapshot = if (current.config.overwriteOriginals) {
+                val reversible = results
+                    .filter { it.success && !it.convertedToJpeg }
+                    .map { res ->
+                        val item = res.item
+                        UndoEntry(
+                            uriString = item.uri.toString(),
+                            displayName = item.displayName,
+                            mimeType = item.mimeType,
+                            kind = item.kind,
+                            format = item.format,
+                            isFromSaf = item.isFromSaf,
+                            originalDateMillis = item.effectiveDateMillis,
+                            originalLatitude = item.latitude,
+                            originalLongitude = item.longitude,
+                            originalDescription = item.description
+                        )
+                    }
+                if (reversible.isNotEmpty()) {
+                    val countLabel = if (reversible.size == 1) "1 archivo" else "${reversible.size} archivos"
+                    BatchUndoSnapshot(
+                        timestampMillis = System.currentTimeMillis(),
+                        summaryLabel = countLabel,
+                        entries = reversible
+                    ).also { undoHistoryRepository.saveLast(it) }
+                } else {
+                    _uiState.value.lastUndoSnapshot
+                }
+            } else {
+                _uiState.value.lastUndoSnapshot
+            }
             _uiState.update {
                 it.copy(
                     isApplyingBatch = false,
                     progress = null,
+                    lastUndoSnapshot = savedSnapshot,
                     results = results,
                     screen = AppScreen.RESULTS
                 )

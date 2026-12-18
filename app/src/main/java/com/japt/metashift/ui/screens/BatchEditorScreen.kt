@@ -2,6 +2,7 @@ package com.japt.metashift.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,8 +28,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -81,6 +84,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.japt.metashift.domain.BatchPreset
 import com.japt.metashift.domain.DateCalculator
 import com.japt.metashift.domain.FilenameDateParser
 import com.japt.metashift.domain.model.BatchEditConfig
@@ -100,6 +104,9 @@ fun BatchEditorScreen(
     uiState: MetaShiftUiState,
     onBack: () -> Unit,
     onUpdateConfig: ((BatchEditConfig) -> BatchEditConfig) -> Unit,
+    onApplyPreset: (BatchPreset) -> Unit,
+    onSavePreset: (String) -> Unit,
+    onDeletePreset: (String) -> Unit,
     onAddShiftDelta: (Int, Int, Int, Int, Int, Int) -> Unit,
     onResetShiftDelta: () -> Unit,
     onPasteCoordinates: (String) -> Boolean,
@@ -119,6 +126,8 @@ fun BatchEditorScreen(
     }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    var showSavePresetDialog by remember { mutableStateOf(false) }
+    var newPresetName by remember { mutableStateOf("") }
     var pasteInput by remember { mutableStateOf("") }
     var gpsExpanded by remember { mutableStateOf(config.gpsMode != GpsEditMode.UNCHANGED) }
     var descExpanded by remember { mutableStateOf(config.editDescription) }
@@ -410,6 +419,57 @@ fun BatchEditorScreen(
                             }
                         }
                     }
+                }
+            }
+
+            // 1.5 Quick Presets Strip (built-in + user saved)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Presets rápidos",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    uiState.presets.forEach { preset ->
+                        AssistChip(
+                            onClick = { onApplyPreset(preset) },
+                            label = { Text(preset.name, maxLines = 1, softWrap = false) },
+                            trailingIcon = if (!preset.isBuiltIn) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Borrar preset",
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clickable { onDeletePreset(preset.id) }
+                                    )
+                                }
+                            } else null,
+                            shape = CircleShape
+                        )
+                    }
+                    AssistChip(
+                        onClick = {
+                            newPresetName = ""
+                            showSavePresetDialog = true
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.BookmarkAdd,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = { Text("Guardar", maxLines = 1, softWrap = false) },
+                        shape = CircleShape
+                    )
                 }
             }
 
@@ -874,6 +934,37 @@ fun BatchEditorScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (showSavePresetDialog) {
+        AlertDialog(
+            onDismissRequest = { showSavePresetDialog = false },
+            title = { Text("Guardar preset") },
+            text = {
+                OutlinedTextField(
+                    value = newPresetName,
+                    onValueChange = { newPresetName = it },
+                    label = { Text("Nombre del preset") },
+                    placeholder = { Text("Ej. Cámara vieja +1 año") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newPresetName.isNotBlank()) {
+                            onSavePreset(newPresetName)
+                            showSavePresetDialog = false
+                        }
+                    }
+                ) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSavePresetDialog = false }) { Text("Cancelar") }
             }
         )
     }

@@ -195,6 +195,31 @@ private fun MetaShiftApp(
         }
     }
 
+    val undoWriteRequestLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            viewModel.startUndoLastBatch()
+        } else {
+            viewModel.showMessage("Permiso de escritura cancelado para deshacer.")
+        }
+    }
+
+    val triggerUndo: () -> Unit = {
+        val snapshot = uiState.lastUndoSnapshot
+        if (snapshot != null) {
+            val mediaUris = snapshot.entries.filter { !it.isFromSaf }.map { Uri.parse(it.uriString) }
+            if (mediaUris.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val pendingIntent = MediaStore.createWriteRequest(context.contentResolver, mediaUris)
+                undoWriteRequestLauncher.launch(
+                    IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                )
+            } else {
+                viewModel.startUndoLastBatch()
+            }
+        }
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
@@ -270,7 +295,9 @@ private fun MetaShiftApp(
                     onImportFolder = {
                         safFolderLauncher.launch(null)
                     },
-                    onOpenSettings = viewModel::openSettings
+                    onOpenSettings = viewModel::openSettings,
+                    onUndoLastBatch = triggerUndo,
+                    onDismissUndo = viewModel::dismissUndoSnapshot
                 )
             }
 
@@ -279,6 +306,9 @@ private fun MetaShiftApp(
                     uiState = uiState,
                     onBack = { viewModel.navigateBackToGallery(shouldRefresh = false) },
                     onUpdateConfig = viewModel::updateConfig,
+                    onApplyPreset = viewModel::applyPreset,
+                    onSavePreset = viewModel::saveCurrentAsPreset,
+                    onDeletePreset = viewModel::deletePreset,
                     onAddShiftDelta = viewModel::addShiftDelta,
                     onResetShiftDelta = viewModel::resetShiftDelta,
                     onPasteCoordinates = { raw ->
@@ -337,6 +367,8 @@ private fun MetaShiftApp(
             AppScreen.RESULTS -> {
                 ResultsScreen(
                     results = uiState.results,
+                    canUndo = uiState.lastUndoSnapshot != null,
+                    onUndoLastBatch = triggerUndo,
                     onDone = { viewModel.navigateBackToGallery(shouldRefresh = true) }
                 )
             }
