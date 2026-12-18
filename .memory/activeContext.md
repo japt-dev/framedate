@@ -1,11 +1,11 @@
 # Active Context — MetaShift
 
 ## Estado Actual
-- **MetaShift v1.5.0** (`versionCode = 7`) compilado (0 warnings), **20/20 unit tests JVM PASS**, instalado y verificado visualmente en el **Samsung Galaxy S25 Ultra** (`adb-R5CXC2CTL4L-TkKcPP._adb-tls-connect._tcp`), etiquetado en Git como **`v1.5.0`**.
-- Novedades en `v1.5.0`:
-  - **Presets rápidos (`BatchPreset`, `PresetRepository`):** 4 presets incluidos (`+1 año`, `-1 año`, `Fecha del nombre`, `Limpiar privacidad`) + creación y borrado de presets propios en el editor, cubiertos por `PresetSerializerTest`.
-  - **Historial / Deshacer último lote (`BatchUndoSnapshot`, `UndoHistoryRepository`, `MediaRepository.restoreFromUndoSnapshot`):** guarda automáticamente fecha, GPS y descripción originales antes de sobrescribir; botón `Deshacer` en `ResultsScreen` y banner en `GalleryScreen`, cubiertos por `UndoSnapshotSerializerTest`.
-  - **Fix de infraestructura Gradle:** añadido `gradle/no-cleanup.init.gradle.kts` (`cleanup = Cleanup.DISABLED`) para evitar que Gradle 9.3.1 borre cachés por diferencia de fecha del reloj del sistema.
+- **MetaShift v1.7.0** (`versionCode = 8`) — **Roadmap completo implementado, probado y verificado** en el **Samsung Galaxy S25 Ultra** (`adb-R5CXC2CTL4L-TkKcPP._adb-tls-connect._tcp`), etiquetado en Git como **`v1.7.0`**.
+- Resumen de calidad:
+  - **25/25 unit tests JVM PASS** (`DateCalculatorTest`, `CoordinateParserTest`, `Mp4MetadataEditorTest`, `FilenameDateParserTest`, `PresetSerializerTest`, `UndoSnapshotSerializerTest`, `MetadataHealthAnalyzerTest`).
+  - **0 warnings** de compilación.
+  - **COLD start 508 ms**, **0 errores** en `logcat`, filtro `Revisar` verificado en UI real.
 
-## Siguiente Versión Planificada (`v1.6.0`)
-- Flujo Pro (Lightroom / DigiKam): **Sincronizar con foto de referencia**, **Inspector completo de metadatos + `Artist`/`Copyright`** y **Buscar lugar por nombre en GPS** (`Geocoder`). Ver `.memory/backlog.md`.
+## Próximos Pasos Opcionales
+- Firma de APK `release` con keystore propio si se desea distribuir fuera del dispositivo personal.

@@ -185,6 +185,14 @@ private fun MetaShiftApp(
         }
     }
 
+    val referencePhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.syncWithReferencePhoto(uri)
+        }
+    }
+
     val writeRequestLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -317,6 +325,10 @@ private fun MetaShiftApp(
                             viewModel.showMessage("No se reconocieron coordenadas válidas")
                         }
                         ok
+                    },
+                    onSearchPlace = viewModel::geocodePlace,
+                    onSyncWithReferencePhoto = {
+                        referencePhotoLauncher.launch(arrayOf("image/*", "video/*"))
                     },
                     onUseCurrentLocation = {
                         val hasLoc = ContextCompat.checkSelfPermission(

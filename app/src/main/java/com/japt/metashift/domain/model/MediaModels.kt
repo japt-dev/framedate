@@ -50,6 +50,13 @@ data class MediaItem(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val description: String? = null,
+    val cameraMake: String? = null,
+    val cameraModel: String? = null,
+    val lensModel: String? = null,
+    val exposureSummary: String? = null,
+    val resolution: String? = null,
+    val artist: String? = null,
+    val copyright: String? = null,
     val isFromSaf: Boolean = false
 ) {
     val effectiveDateMillis: Long
@@ -102,6 +109,9 @@ data class BatchEditConfig(
     val longitude: Double? = null,
     val editDescription: Boolean = false,
     val description: String = "",
+    val editAuthor: Boolean = false,
+    val artist: String = "",
+    val copyright: String = "",
     val overwriteOriginals: Boolean = true,
     val convertHeicToJpeg: Boolean = true,
     val heicJpegQuality: Int = 95,
@@ -117,6 +127,7 @@ data class BatchEditConfig(
             gpsMode == GpsEditMode.CLEAR ||
             (gpsMode == GpsEditMode.SET && latitude != null && longitude != null) ||
             editDescription ||
+            editAuthor ||
             stripPrivacyMetadata
 }
 

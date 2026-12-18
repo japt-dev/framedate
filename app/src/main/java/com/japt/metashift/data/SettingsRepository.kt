@@ -34,7 +34,8 @@ data class AppSettings(
     val use24HourFormat: Boolean = true,
     val fixedDateIncrementSeconds: Int = 1,
     val folderSortOrder: FolderSortOrder = FolderSortOrder.RECENT,
-    val defaultFileViewMode: FileViewMode = FileViewMode.LIST
+    val defaultFileViewMode: FileViewMode = FileViewMode.LIST,
+    val includeSubfoldersOnFolderImport: Boolean = true
 )
 
 class SettingsRepository(context: Context) {
@@ -60,7 +61,8 @@ class SettingsRepository(context: Context) {
             use24HourFormat = prefs.getBoolean(KEY_24H, true),
             fixedDateIncrementSeconds = prefs.getInt(KEY_INCREMENT_SEC, 1).coerceIn(1, 3600),
             folderSortOrder = runCatching { FolderSortOrder.valueOf(sortName!!) }.getOrDefault(FolderSortOrder.RECENT),
-            defaultFileViewMode = runCatching { FileViewMode.valueOf(viewName!!) }.getOrDefault(FileViewMode.LIST)
+            defaultFileViewMode = runCatching { FileViewMode.valueOf(viewName!!) }.getOrDefault(FileViewMode.LIST),
+            includeSubfoldersOnFolderImport = prefs.getBoolean(KEY_RECURSIVE_SAF, true)
         )
     }
 
@@ -79,6 +81,7 @@ class SettingsRepository(context: Context) {
             .putInt(KEY_INCREMENT_SEC, settings.fixedDateIncrementSeconds.coerceIn(1, 3600))
             .putString(KEY_FOLDER_SORT, settings.folderSortOrder.name)
             .putString(KEY_FILE_VIEW, settings.defaultFileViewMode.name)
+            .putBoolean(KEY_RECURSIVE_SAF, settings.includeSubfoldersOnFolderImport)
             .apply()
     }
 
@@ -96,6 +99,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_INCREMENT_SEC = "increment_seconds"
         private const val KEY_FOLDER_SORT = "folder_sort"
         private const val KEY_FILE_VIEW = "file_view"
+        private const val KEY_RECURSIVE_SAF = "recursive_saf"
 
         fun sanitizeFolderName(raw: String): String {
             val cleaned = raw.trim().replace(Regex("""[/\\:*?"<>|]"""), "")

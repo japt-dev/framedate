@@ -1,6 +1,7 @@
 package com.japt.metashift.ui
 
 import android.app.Application
+import android.location.Geocoder
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,7 +15,11 @@ import com.japt.metashift.domain.BatchPreset
 import com.japt.metashift.domain.BatchUndoSnapshot
 import com.japt.metashift.domain.CoordinateParser
 import com.japt.metashift.domain.DateCalculator
+import com.japt.metashift.domain.MetadataHealthAnalyzer
 import com.japt.metashift.domain.UndoEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Locale
 import com.japt.metashift.domain.model.BatchEditConfig
 import com.japt.metashift.domain.model.BatchItemResult
 import com.japt.metashift.domain.model.BatchProgress
@@ -49,7 +54,8 @@ enum class FileViewMode {
 enum class MediaFilter(val label: String) {
     ALL("Todos"),
     IMAGES("Fotos"),
-    VIDEOS("Videos")
+    VIDEOS("Videos"),
+    ISSUES("Revisar")
 }
 
 data class FolderSummary(
@@ -90,6 +96,7 @@ data class MetaShiftUiState(
                 MediaFilter.ALL -> true
                 MediaFilter.IMAGES -> item.kind == MediaKind.IMAGE
                 MediaFilter.VIDEOS -> item.kind == MediaKind.VIDEO
+                MediaFilter.ISSUES -> MetadataHealthAnalyzer.analyze(item) != null
             }
         }
 
@@ -432,7 +439,8 @@ class MetaShiftViewModel(application: Application) : AndroidViewModel(applicatio
     fun importSafFolder(treeUri: Uri) {
         viewModelScope.launch {
             _uiState.update { it.copy(isEnrichingMetadata = true) }
-            val imported = repository.resolveSafTreeUri(treeUri)
+            val recursive = _uiState.value.settings.includeSubfoldersOnFolderImport
+            val imported = repository.resolveSafTreeUri(treeUri, recursive = recursive)
             if (imported.isEmpty()) {
                 _uiState.update {
                     it.copy(
@@ -443,6 +451,51 @@ class MetaShiftViewModel(application: Application) : AndroidViewModel(applicatio
                 return@launch
             }
             openEditorWithItems(imported)
+        }
+    }
+
+    fun syncWithReferencePhoto(referenceUri: Uri) {
+        val firstBatchItem = _uiState.value.editorItems.firstOrNull() ?: return
+        viewModelScope.launch {
+            val refMillis = repository.readReferenceTimestamp(referenceUri)
+            if (refMillis == null) {
+                showMessage("No se pudo leer la fecha de la foto de referencia")
+                return@launch
+            }
+            val zone = _uiState.value.config.zoneId
+            val delta = DateCalculator.computeDeltaBetween(
+                sourceMillis = firstBatchItem.effectiveDateMillis,
+                referenceMillis = refMillis,
+                zoneId = zone
+            )
+            updateConfig {
+                it.copy(
+                    dateMode = DateEditMode.SHIFT,
+                    shiftDelta = delta
+                )
+            }
+            showMessage("Desfase calculado automáticamente con tu foto de referencia")
+        }
+    }
+
+    fun geocodePlace(query: String) {
+        val clean = query.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val geocoder = Geocoder(getApplication(), Locale.getDefault())
+                    @Suppress("DEPRECATION")
+                    geocoder.getFromLocationName(clean, 1)?.firstOrNull()
+                }.getOrNull()
+            }
+            if (result != null) {
+                setLocation(result.latitude, result.longitude)
+                val label = result.featureName ?: result.locality ?: clean
+                showMessage("Ubicación encontrada: $label")
+            } else {
+                showMessage("No se encontró '$clean'. Intenta con ciudad y país.")
+            }
         }
     }
 

@@ -213,13 +213,31 @@ class MediaRepository(private val context: Context) {
 
     /**
      * Resolves all supported image/video files inside a user-selected SAF folder (ACTION_OPEN_DOCUMENT_TREE),
-     * including direct children so users can batch-edit an entire folder in one tap.
+     * optionally traversing subfolders up to [maxDepth] (ideal for unzipped WeTransfer / Drive archives).
      */
-    suspend fun resolveSafTreeUri(treeUri: Uri): List<MediaItem> = withContext(Dispatchers.IO) {
-        val treeDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+    suspend fun resolveSafTreeUri(
+        treeUri: Uri,
+        recursive: Boolean = true,
+        maxDepth: Int = 5
+    ): List<MediaItem> = withContext(Dispatchers.IO) {
+        val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
             ?: return@withContext emptyList()
-        val folderDisplayPath = treeDocId.substringAfter(':', treeDocId).trim('/')
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+        val rootPath = rootDocId.substringAfter(':', rootDocId).trim('/')
+        val result = mutableListOf<MediaItem>()
+        collectSafChildren(treeUri, rootDocId, rootPath, recursive, depth = 0, maxDepth = maxDepth, out = result)
+        result.sortedBy { it.fullDisplayPath }
+    }
+
+    private fun collectSafChildren(
+        treeUri: Uri,
+        parentDocId: String,
+        parentDisplayPath: String,
+        recursive: Boolean,
+        depth: Int,
+        maxDepth: Int,
+        out: MutableList<MediaItem>
+    ) {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
         val projection = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -228,7 +246,6 @@ class MediaRepository(private val context: Context) {
             DocumentsContract.Document.COLUMN_LAST_MODIFIED
         )
 
-        val result = mutableListOf<MediaItem>()
         resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
             val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
@@ -240,7 +257,13 @@ class MediaRepository(private val context: Context) {
                 val docId = cursor.getString(idCol) ?: continue
                 val name = cursor.getString(nameCol) ?: continue
                 val mime = cursor.getString(mimeCol) ?: guessMimeFromName(name)
-                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    if (recursive && depth < maxDepth) {
+                        val subPath = if (parentDisplayPath.isBlank()) name else "$parentDisplayPath/$name"
+                        collectSafChildren(treeUri, docId, subPath, true, depth + 1, maxDepth, out)
+                    }
+                    continue
+                }
 
                 val format = MediaFormat.fromMimeAndName(mime, name)
                 val isImage = mime.startsWith("image/") || format in listOf(
@@ -253,24 +276,29 @@ class MediaRepository(private val context: Context) {
                 val size = cursor.getLong(sizeCol)
                 val lastMod = cursor.getLong(modCol).takeIf { it > 0L } ?: System.currentTimeMillis()
 
-                result.add(
+                out.add(
                     MediaItem(
                         id = docUri.toString().hashCode().toLong(),
                         uri = docUri,
                         displayName = name,
-                        relativePath = folderDisplayPath,
+                        relativePath = parentDisplayPath,
                         mimeType = mime,
                         kind = if (isVideo) MediaKind.VIDEO else MediaKind.IMAGE,
                         format = format,
                         sizeBytes = size,
-                        bucketName = folderDisplayPath.substringAfterLast('/').ifBlank { "Carpeta" },
+                        bucketName = parentDisplayPath.substringAfterLast('/').ifBlank { "Carpeta" },
                         dateTakenMillis = lastMod,
                         isFromSaf = true
                     )
                 )
             }
         }
-        result.sortedBy { it.displayName }
+    }
+
+    suspend fun readReferenceTimestamp(uri: Uri): Long? = withContext(Dispatchers.IO) {
+        val resolved = resolveSafUris(listOf(uri)).firstOrNull() ?: return@withContext null
+        val enriched = enrichItemsWithEmbeddedMetadata(listOf(resolved)).firstOrNull() ?: return@withContext null
+        enriched.effectiveDateMillis.takeIf { it > 0L }
     }
 
     private fun extractReadableSafFolder(uri: Uri, fileName: String): String {
@@ -301,7 +329,14 @@ class MediaRepository(private val context: Context) {
                                 exifDateMillis = meta.dateTakenMillis ?: item.dateTakenMillis,
                                 latitude = meta.location?.latitude,
                                 longitude = meta.location?.longitude,
-                                description = meta.description
+                                description = meta.description,
+                                cameraMake = meta.cameraMake,
+                                cameraModel = meta.cameraModel,
+                                lensModel = meta.lensModel,
+                                exposureSummary = meta.exposureSummary,
+                                resolution = meta.resolution,
+                                artist = meta.artist,
+                                copyright = meta.copyright
                             )
                         }
                         MediaKind.VIDEO -> {
@@ -418,7 +453,10 @@ class MediaRepository(private val context: Context) {
                             editDescription = config.editDescription,
                             description = config.description,
                             jpegQuality = config.heicJpegQuality,
-                            stripPrivacyMetadata = config.stripPrivacyMetadata
+                            stripPrivacyMetadata = config.stripPrivacyMetadata,
+                            editAuthor = config.editAuthor,
+                            artist = config.artist,
+                            copyright = config.copyright
                         )
                         val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
                         val newName = buildCopyDisplayName(
@@ -466,7 +504,10 @@ class MediaRepository(private val context: Context) {
                         longitude = config.longitude,
                         editDescription = config.editDescription,
                         description = config.description,
-                        stripPrivacyMetadata = config.stripPrivacyMetadata
+                        stripPrivacyMetadata = config.stripPrivacyMetadata,
+                        editAuthor = config.editAuthor,
+                        artist = config.artist,
+                        copyright = config.copyright
                     )
                     persistModifiedFile(item, tempIn, targetDateMillis, config)
                 }

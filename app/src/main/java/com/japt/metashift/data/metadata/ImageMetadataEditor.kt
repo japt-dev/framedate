@@ -13,7 +13,14 @@ import java.time.ZoneId
 data class ImageMetadata(
     val dateTakenMillis: Long? = null,
     val location: GeoPoint? = null,
-    val description: String? = null
+    val description: String? = null,
+    val cameraMake: String? = null,
+    val cameraModel: String? = null,
+    val lensModel: String? = null,
+    val exposureSummary: String? = null,
+    val resolution: String? = null,
+    val artist: String? = null,
+    val copyright: String? = null
 )
 
 object ImageMetadataEditor {
@@ -49,11 +56,31 @@ object ImageMetadataEditor {
             }
             val desc = exif.getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION)
                 ?: exif.getAttribute(ExifInterface.TAG_USER_COMMENT)
+            val make = exif.getAttribute(ExifInterface.TAG_MAKE)?.trim()?.takeIf { it.isNotBlank() }
+            val model = exif.getAttribute(ExifInterface.TAG_MODEL)?.trim()?.takeIf { it.isNotBlank() }
+            val lens = exif.getAttribute(ExifInterface.TAG_LENS_MODEL)?.trim()?.takeIf { it.isNotBlank() }
+            val artist = exif.getAttribute(ExifInterface.TAG_ARTIST)?.trim()?.takeIf { it.isNotBlank() }
+            val copyright = exif.getAttribute(ExifInterface.TAG_COPYRIGHT)?.trim()?.takeIf { it.isNotBlank() }
+            val width = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
+            val height = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
+            val resolution = if (width > 0 && height > 0) "$width × $height" else null
+
+            val fNum = exif.getAttribute(ExifInterface.TAG_F_NUMBER)?.let { "f/$it" }
+            val iso = exif.getAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY)?.let { "ISO $it" }
+            val exp = exif.getAttribute(ExifInterface.TAG_EXPOSURE_TIME)?.let { "${it}s" }
+            val exposureSummary = listOfNotNull(fNum, exp, iso).joinToString(" · ").takeIf { it.isNotBlank() }
 
             ImageMetadata(
                 dateTakenMillis = parsedDate,
                 location = location,
-                description = desc?.takeIf { it.isNotBlank() }
+                description = desc?.takeIf { it.isNotBlank() },
+                cameraMake = make,
+                cameraModel = model,
+                lensModel = lens,
+                exposureSummary = exposureSummary,
+                resolution = resolution,
+                artist = artist,
+                copyright = copyright
             )
         }.getOrElse { ImageMetadata() }
     }
@@ -91,7 +118,10 @@ object ImageMetadataEditor {
         longitude: Double?,
         editDescription: Boolean,
         description: String?,
-        stripPrivacyMetadata: Boolean = false
+        stripPrivacyMetadata: Boolean = false,
+        editAuthor: Boolean = false,
+        artist: String? = null,
+        copyright: String? = null
     ) {
         val exif = ExifInterface(file.absolutePath)
         applyExifAttributes(
@@ -103,7 +133,10 @@ object ImageMetadataEditor {
             longitude = longitude,
             editDescription = editDescription,
             description = description,
-            stripPrivacyMetadata = stripPrivacyMetadata
+            stripPrivacyMetadata = stripPrivacyMetadata,
+            editAuthor = editAuthor,
+            artist = artist,
+            copyright = copyright
         )
         exif.saveAttributes()
         if (newEpochMillis != null) {
@@ -126,7 +159,10 @@ object ImageMetadataEditor {
         editDescription: Boolean,
         description: String?,
         jpegQuality: Int = 95,
-        stripPrivacyMetadata: Boolean = false
+        stripPrivacyMetadata: Boolean = false,
+        editAuthor: Boolean = false,
+        artist: String? = null,
+        copyright: String? = null
     ) {
         val sourceExif = runCatching { ExifInterface(sourceHeicFile.absolutePath) }.getOrNull()
         val bitmap = BitmapFactory.decodeFile(sourceHeicFile.absolutePath)
@@ -170,7 +206,10 @@ object ImageMetadataEditor {
             longitude = longitude,
             editDescription = editDescription,
             description = description,
-            stripPrivacyMetadata = stripPrivacyMetadata
+            stripPrivacyMetadata = stripPrivacyMetadata,
+            editAuthor = editAuthor,
+            artist = artist,
+            copyright = copyright
         )
         targetExif.saveAttributes()
         if (newEpochMillis != null) {
@@ -187,7 +226,10 @@ object ImageMetadataEditor {
         longitude: Double?,
         editDescription: Boolean,
         description: String?,
-        stripPrivacyMetadata: Boolean = false
+        stripPrivacyMetadata: Boolean = false,
+        editAuthor: Boolean = false,
+        artist: String? = null,
+        copyright: String? = null
     ) {
         if (stripPrivacyMetadata) {
             for (tag in privacySensitiveTags) {
@@ -238,6 +280,13 @@ object ImageMetadataEditor {
             val cleanDesc = description?.trim().orEmpty()
             exif.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, cleanDesc.ifEmpty { null })
             exif.setAttribute(ExifInterface.TAG_USER_COMMENT, cleanDesc.ifEmpty { null })
+        }
+
+        if (editAuthor) {
+            val cleanArtist = artist?.trim().orEmpty()
+            val cleanCopyright = copyright?.trim().orEmpty()
+            exif.setAttribute(ExifInterface.TAG_ARTIST, cleanArtist.ifEmpty { null })
+            exif.setAttribute(ExifInterface.TAG_COPYRIGHT, cleanCopyright.ifEmpty { null })
         }
     }
 }

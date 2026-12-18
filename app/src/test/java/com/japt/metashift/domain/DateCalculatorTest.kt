@@ -91,4 +91,21 @@ class DateCalculatorTest {
         assertEquals("2025:12:18 12:00:00", DateCalculator.formatExifDateTime(first, mexicoZone))
         assertEquals("2025:12:18 12:00:05", DateCalculator.formatExifDateTime(second, mexicoZone))
     }
+
+    @Test
+    fun computeDeltaBetweenAlignsSourceWithReferencePhoto() {
+        val wrongCamera = ZonedDateTime.of(2025, 12, 18, 10, 0, 0, 0, mexicoZone).toInstant().toEpochMilli()
+        val phoneRef = ZonedDateTime.of(2026, 12, 18, 12, 15, 30, 0, mexicoZone).toInstant().toEpochMilli()
+
+        val delta = DateCalculator.computeDeltaBetween(wrongCamera, phoneRef, mexicoZone)
+        assertEquals(1, delta.years)
+        assertEquals(0, delta.months)
+        assertEquals(0, delta.days)
+        assertEquals(2, delta.hours)
+        assertEquals(15, delta.minutes)
+        assertEquals(30, delta.seconds)
+
+        val aligned = DateCalculator.applyShift(wrongCamera, delta, mexicoZone)
+        assertEquals(phoneRef, aligned)
+    }
 }

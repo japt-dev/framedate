@@ -3,8 +3,10 @@ package com.japt.metashift.domain
 import com.japt.metashift.domain.model.BatchEditConfig
 import com.japt.metashift.domain.model.DateEditMode
 import com.japt.metashift.domain.model.DateShiftDelta
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.Period
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -32,6 +34,54 @@ object DateCalculator {
             .plusMinutes(delta.minutes.toLong())
             .plusSeconds(delta.seconds.toLong())
         return shifted.toInstant().toEpochMilli()
+    }
+
+    /**
+     * Computes the exact DateShiftDelta needed to align [sourceMillis] with [referenceMillis].
+     * Used by "Sync with reference photo" to automatically fix clock/year drift from another camera.
+     */
+    fun computeDeltaBetween(
+        sourceMillis: Long,
+        referenceMillis: Long,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): DateShiftDelta {
+        if (sourceMillis == referenceMillis) return DateShiftDelta()
+        val sign = if (referenceMillis >= sourceMillis) 1 else -1
+        val start = Instant.ofEpochMilli(minOf(sourceMillis, referenceMillis)).atZone(zoneId)
+        val end = Instant.ofEpochMilli(maxOf(sourceMillis, referenceMillis)).atZone(zoneId)
+
+        var cursor = start
+        val period = Period.between(cursor.toLocalDate(), end.toLocalDate())
+        var years = period.years
+        var months = period.months
+        var days = period.days
+
+        cursor = cursor.plusYears(years.toLong()).plusMonths(months.toLong()).plusDays(days.toLong())
+        if (cursor.isAfter(end)) {
+            cursor = cursor.minusDays(1)
+            days -= 1
+            if (days < 0) {
+                val recalculated = Period.between(start.toLocalDate(), cursor.toLocalDate())
+                years = recalculated.years
+                months = recalculated.months
+                days = recalculated.days
+            }
+        }
+
+        val rem = Duration.between(cursor, end)
+        val totalSecs = rem.seconds
+        val hours = (totalSecs / 3600L).toInt()
+        val minutes = ((totalSecs % 3600L) / 60L).toInt()
+        val seconds = (totalSecs % 60L).toInt()
+
+        return DateShiftDelta(
+            years = years * sign,
+            months = months * sign,
+            days = days * sign,
+            hours = hours * sign,
+            minutes = minutes * sign,
+            seconds = seconds * sign
+        )
     }
 
     fun computeTargetDate(

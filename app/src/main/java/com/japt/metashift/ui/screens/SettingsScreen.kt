@@ -276,6 +276,14 @@ fun SettingsScreen(
                         }
                     }
                 }
+
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = "Incluir subcarpetas al abrir carpeta",
+                    subtitle = "Recorre carpetas anidadas automáticamente (ideal para ZIPs descomprimidos)",
+                    checked = settings.includeSubfoldersOnFolderImport,
+                    onCheckedChange = { v -> onUpdateSettings { it.copy(includeSubfoldersOnFolderImport = v) } }
+                )
             }
 
             // Reset button

@@ -35,12 +35,15 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -56,6 +59,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -70,6 +74,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,6 +97,7 @@ import com.japt.metashift.domain.model.DateEditMode
 import com.japt.metashift.domain.model.DateShiftDelta
 import com.japt.metashift.domain.model.GpsEditMode
 import com.japt.metashift.domain.model.MediaFormat
+import com.japt.metashift.domain.model.MediaItem
 import com.japt.metashift.ui.MetaShiftUiState
 import java.time.Instant
 import java.time.LocalTime
@@ -110,6 +116,8 @@ fun BatchEditorScreen(
     onAddShiftDelta: (Int, Int, Int, Int, Int, Int) -> Unit,
     onResetShiftDelta: () -> Unit,
     onPasteCoordinates: (String) -> Boolean,
+    onSearchPlace: (String) -> Unit,
+    onSyncWithReferencePhoto: () -> Unit,
     onUseCurrentLocation: () -> Unit,
     onApplyBatch: () -> Unit
 ) {
@@ -129,8 +137,10 @@ fun BatchEditorScreen(
     var showSavePresetDialog by remember { mutableStateOf(false) }
     var newPresetName by remember { mutableStateOf("") }
     var pasteInput by remember { mutableStateOf("") }
+    var placeSearchInput by remember { mutableStateOf("") }
+    var inspectedItem by remember { mutableStateOf<MediaItem?>(null) }
     var gpsExpanded by remember { mutableStateOf(config.gpsMode != GpsEditMode.UNCHANGED) }
-    var descExpanded by remember { mutableStateOf(config.editDescription) }
+    var descExpanded by remember { mutableStateOf(config.editDescription || config.editAuthor) }
     var privacyExpanded by remember { mutableStateOf(config.stripPrivacyMetadata) }
     var saveExpanded by remember { mutableStateOf(hasHeic) }
 
@@ -376,13 +386,15 @@ fun BatchEditorScreen(
                                     displayName = item.displayName
                                 )
                                 Surface(
+                                    onClick = { inspectedItem = item },
                                     shape = RoundedCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
                                 ) {
                                     Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
                                                 text = item.displayName,
@@ -392,11 +404,22 @@ fun BatchEditorScreen(
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            Text(
-                                                text = item.format.badge,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text(
+                                                    text = item.format.badge,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Icon(
+                                                    imageVector = Icons.Default.Info,
+                                                    contentDescription = "Ver metadatos completos",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                         Text(
                                             text = "/${item.fullDisplayPath}",
@@ -519,6 +542,19 @@ fun BatchEditorScreen(
                             if (!config.shiftDelta.isZero) {
                                 AssistChip(onClick = onResetShiftDelta, label = { Text("Reset") }, shape = CircleShape)
                             }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = onSyncWithReferencePhoto,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Sincronizar con foto de referencia")
                         }
 
                         Spacer(Modifier.height(14.dp))
@@ -679,6 +715,30 @@ fun BatchEditorScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
+                            value = placeSearchInput,
+                            onValueChange = { placeSearchInput = it },
+                            label = { Text("Buscar lugar por nombre") },
+                            placeholder = { Text("Ej. Ciudad de México") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = { onSearchPlace(placeSearchInput) },
+                            shape = CircleShape,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = "Buscar lugar", modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
                             value = pasteInput,
                             onValueChange = { pasteInput = it },
                             label = { Text("Pegar coords o link Maps") },
@@ -747,13 +807,14 @@ fun BatchEditorScreen(
                 }
             }
 
-            // 4. Description / Title Section (Collapsible)
+            // 4. Description, Artist & Copyright Section (Collapsible)
             CollapsibleSectionCard(
-                title = "Descripción / Título",
-                subtitle = if (config.editDescription) {
-                    config.description.ifBlank { "Vacío (borrará descripción)" }
-                } else {
-                    "Opcional · Sin cambios"
+                title = "Descripción y Autor",
+                subtitle = when {
+                    config.editDescription && config.editAuthor -> "Editando descripción y autor"
+                    config.editDescription -> config.description.ifBlank { "Borrará descripción" }
+                    config.editAuthor -> config.artist.ifBlank { "Editando autor / copyright" }
+                    else -> "Opcional · Sin cambios"
                 },
                 icon = Icons.Default.Description,
                 expanded = descExpanded,
@@ -782,6 +843,43 @@ fun BatchEditorScreen(
                         shape = RoundedCornerShape(14.dp),
                         minLines = 2,
                         maxLines = 4,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Editar Autor / Copyright (EXIF)", style = MaterialTheme.typography.bodyMedium)
+                    Switch(
+                        checked = config.editAuthor,
+                        onCheckedChange = { enabled ->
+                            onUpdateConfig { it.copy(editAuthor = enabled) }
+                        }
+                    )
+                }
+                if (config.editAuthor) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = config.artist,
+                        onValueChange = { txt -> onUpdateConfig { it.copy(artist = txt) } },
+                        label = { Text("Autor / Fotógrafo (Artist)") },
+                        placeholder = { Text("Ej. Gheidi Valdez") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = config.copyright,
+                        onValueChange = { txt -> onUpdateConfig { it.copy(copyright = txt) } },
+                        label = { Text("Copyright") },
+                        placeholder = { Text("Ej. © 2026 Todos los derechos reservados") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -936,6 +1034,51 @@ fun BatchEditorScreen(
                 TextButton(onClick = { showTimePicker = false }) { Text("Cancelar") }
             }
         )
+    }
+
+    if (inspectedItem != null) {
+        val meta = inspectedItem!!
+        ModalBottomSheet(
+            onDismissRequest = { inspectedItem = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Inspector de metadatos",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Text(
+                    text = meta.displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                InspectorRow("Ruta", "/${meta.fullDisplayPath}")
+                InspectorRow("Formato", "${meta.format.badge} (${meta.mimeType})")
+                InspectorRow("Fecha actual", DateCalculator.formatDisplayDate(meta.effectiveDateMillis, config.zoneId, use24h))
+                meta.resolution?.let { InspectorRow("Resolución", it) }
+                val camera = listOfNotNull(meta.cameraMake, meta.cameraModel).joinToString(" ")
+                if (camera.isNotBlank()) InspectorRow("Cámara", camera)
+                meta.lensModel?.let { InspectorRow("Lente", it) }
+                meta.exposureSummary?.let { InspectorRow("Exposición", it) }
+                if (meta.latitude != null && meta.longitude != null) {
+                    InspectorRow("GPS", "%.5f, %.5f".format(meta.latitude, meta.longitude))
+                }
+                meta.artist?.let { InspectorRow("Autor", it) }
+                meta.copyright?.let { InspectorRow("Copyright", it) }
+                meta.description?.let { InspectorRow("Descripción", it) }
+            }
+        }
     }
 
     if (showSavePresetDialog) {
@@ -1143,6 +1286,28 @@ private fun CollapsibleSectionCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InspectorRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(96.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
