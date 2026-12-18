@@ -1,0 +1,1 @@
+# MetaShift ProGuard rules

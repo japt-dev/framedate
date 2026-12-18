@@ -1,0 +1,394 @@
+package com.japt.metashift.ui
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.japt.metashift.data.MediaRepository
+import com.japt.metashift.domain.CoordinateParser
+import com.japt.metashift.domain.model.BatchEditConfig
+import com.japt.metashift.domain.model.BatchItemResult
+import com.japt.metashift.domain.model.BatchProgress
+import com.japt.metashift.domain.model.DateEditMode
+import com.japt.metashift.domain.model.DateShiftDelta
+import com.japt.metashift.domain.model.GpsEditMode
+import com.japt.metashift.domain.model.MediaItem
+import com.japt.metashift.domain.model.MediaKind
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class AppScreen {
+    GALLERY,
+    EDITOR,
+    RESULTS
+}
+
+enum class BrowseTab(val label: String) {
+    FOLDERS("Carpetas"),
+    FILES("Archivos")
+}
+
+enum class FileViewMode {
+    GRID,
+    LIST
+}
+
+enum class MediaFilter(val label: String) {
+    ALL("Todos"),
+    IMAGES("Fotos"),
+    VIDEOS("Videos")
+}
+
+data class FolderSummary(
+    val folderPath: String,
+    val folderName: String,
+    val items: List<MediaItem>,
+    val imageCount: Int,
+    val videoCount: Int,
+    val coverUri: Uri
+)
+
+data class MetaShiftUiState(
+    val screen: AppScreen = AppScreen.GALLERY,
+    val hasGalleryPermission: Boolean = false,
+    val isLoadingGallery: Boolean = false,
+    val isEnrichingMetadata: Boolean = false,
+    val isApplyingBatch: Boolean = false,
+    val allMedia: List<MediaItem> = emptyList(),
+    val browseTab: BrowseTab = BrowseTab.FOLDERS,
+    val fileViewMode: FileViewMode = FileViewMode.LIST,
+    val filter: MediaFilter = MediaFilter.ALL,
+    val openedFolderPath: String? = null,
+    val selectedIds: Set<Long> = emptySet(),
+    val editorItems: List<MediaItem> = emptyList(),
+    val config: BatchEditConfig = BatchEditConfig(),
+    val progress: BatchProgress? = null,
+    val results: List<BatchItemResult> = emptyList(),
+    val snackbarMessage: String? = null
+) {
+    val kindFilteredMedia: List<MediaItem>
+        get() = allMedia.filter { item ->
+            when (filter) {
+                MediaFilter.ALL -> true
+                MediaFilter.IMAGES -> item.kind == MediaKind.IMAGE
+                MediaFilter.VIDEOS -> item.kind == MediaKind.VIDEO
+            }
+        }
+
+    val folders: List<FolderSummary>
+        get() = kindFilteredMedia
+            .groupBy { it.folderDisplayPath }
+            .map { (path, items) ->
+                FolderSummary(
+                    folderPath = path,
+                    folderName = path.substringAfterLast('/').ifBlank { path },
+                    items = items,
+                    imageCount = items.count { it.kind == MediaKind.IMAGE },
+                    videoCount = items.count { it.kind == MediaKind.VIDEO },
+                    coverUri = items.first().uri
+                )
+            }
+            .sortedByDescending { it.items.first().effectiveDateMillis }
+
+    val visibleFiles: List<MediaItem>
+        get() = if (openedFolderPath != null) {
+            kindFilteredMedia.filter { it.folderDisplayPath == openedFolderPath }
+        } else {
+            kindFilteredMedia
+        }
+
+    val selectedItems: List<MediaItem>
+        get() = allMedia.filter { it.id in selectedIds }
+}
+
+class MetaShiftViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository = MediaRepository(application.applicationContext)
+
+    private val _uiState = MutableStateFlow(MetaShiftUiState())
+    val uiState: StateFlow<MetaShiftUiState> = _uiState.asStateFlow()
+
+    fun onPermissionResult(granted: Boolean) {
+        _uiState.update { it.copy(hasGalleryPermission = granted) }
+        if (granted) {
+            refreshGallery()
+        }
+    }
+
+    fun refreshGallery() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingGallery = true) }
+            runCatching {
+                repository.loadGalleryMedia()
+            }.onSuccess { media ->
+                _uiState.update { state ->
+                    val validIds = media.map { it.id }.toSet()
+                    state.copy(
+                        isLoadingGallery = false,
+                        allMedia = media,
+                        selectedIds = state.selectedIds.intersect(validIds)
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isLoadingGallery = false,
+                        snackbarMessage = "Error cargando galería: ${err.localizedMessage}"
+                    )
+                }
+            }
+        }
+    }
+
+    fun setBrowseTab(tab: BrowseTab) {
+        _uiState.update {
+            it.copy(
+                browseTab = tab,
+                openedFolderPath = if (tab == BrowseTab.FOLDERS) null else it.openedFolderPath
+            )
+        }
+    }
+
+    fun toggleFileViewMode() {
+        _uiState.update {
+            it.copy(
+                fileViewMode = if (it.fileViewMode == FileViewMode.LIST) {
+                    FileViewMode.GRID
+                } else {
+                    FileViewMode.LIST
+                }
+            )
+        }
+    }
+
+    fun setFilter(filter: MediaFilter) {
+        _uiState.update { it.copy(filter = filter) }
+    }
+
+    fun openFolder(folderPath: String) {
+        _uiState.update {
+            it.copy(
+                browseTab = BrowseTab.FILES,
+                openedFolderPath = folderPath
+            )
+        }
+    }
+
+    fun closeOpenedFolder() {
+        _uiState.update {
+            it.copy(
+                openedFolderPath = null,
+                browseTab = BrowseTab.FOLDERS
+            )
+        }
+    }
+
+    fun editEntireFolder(folderPath: String) {
+        val folderItems = _uiState.value.kindFilteredMedia.filter { it.folderDisplayPath == folderPath }
+        if (folderItems.isEmpty()) return
+        openEditorWithItems(folderItems)
+    }
+
+    fun toggleSelection(itemId: Long) {
+        _uiState.update { state ->
+            val next = if (itemId in state.selectedIds) {
+                state.selectedIds - itemId
+            } else {
+                state.selectedIds + itemId
+            }
+            state.copy(selectedIds = next)
+        }
+    }
+
+    fun selectItems(ids: Collection<Long>) {
+        _uiState.update { state ->
+            val allAlreadySelected = ids.all { it in state.selectedIds }
+            val next = if (allAlreadySelected) {
+                state.selectedIds - ids.toSet()
+            } else {
+                state.selectedIds + ids
+            }
+            state.copy(selectedIds = next)
+        }
+    }
+
+    fun selectAllVisibleFiles() {
+        val visibleIds = _uiState.value.visibleFiles.map { it.id }
+        if (visibleIds.isNotEmpty()) {
+            selectItems(visibleIds)
+        }
+    }
+
+    fun clearSelection() {
+        _uiState.update { it.copy(selectedIds = emptySet()) }
+    }
+
+    fun openEditorForSelected() {
+        val selected = _uiState.value.selectedItems
+        if (selected.isEmpty()) return
+        openEditorWithItems(selected)
+    }
+
+    fun importSafUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isEnrichingMetadata = true) }
+            val imported = repository.resolveSafUris(uris)
+            if (imported.isEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isEnrichingMetadata = false,
+                        snackbarMessage = "No se pudieron leer los archivos seleccionados"
+                    )
+                }
+                return@launch
+            }
+            openEditorWithItems(imported)
+        }
+    }
+
+    fun importSafFolder(treeUri: Uri) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isEnrichingMetadata = true) }
+            val imported = repository.resolveSafTreeUri(treeUri)
+            if (imported.isEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isEnrichingMetadata = false,
+                        snackbarMessage = "No se encontraron fotos o videos compatibles en esa carpeta"
+                    )
+                }
+                return@launch
+            }
+            openEditorWithItems(imported)
+        }
+    }
+
+    private fun openEditorWithItems(items: List<MediaItem>) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    screen = AppScreen.EDITOR,
+                    editorItems = items.sortedBy { m -> m.effectiveDateMillis },
+                    isEnrichingMetadata = true
+                )
+            }
+            val enriched = repository.enrichItemsWithEmbeddedMetadata(items)
+                .sortedBy { it.effectiveDateMillis }
+            val firstDate = enriched.firstOrNull()?.effectiveDateMillis ?: System.currentTimeMillis()
+            _uiState.update { state ->
+                state.copy(
+                    editorItems = enriched,
+                    isEnrichingMetadata = false,
+                    config = state.config.copy(fixedDateTimeMillis = firstDate)
+                )
+            }
+        }
+    }
+
+    fun updateConfig(transform: (BatchEditConfig) -> BatchEditConfig) {
+        _uiState.update { it.copy(config = transform(it.config)) }
+    }
+
+    fun addShiftDelta(
+        years: Int = 0,
+        months: Int = 0,
+        days: Int = 0,
+        hours: Int = 0,
+        minutes: Int = 0,
+        seconds: Int = 0
+    ) {
+        updateConfig { cfg ->
+            val d = cfg.shiftDelta
+            cfg.copy(
+                dateMode = DateEditMode.SHIFT,
+                shiftDelta = DateShiftDelta(
+                    years = d.years + years,
+                    months = d.months + months,
+                    days = d.days + days,
+                    hours = d.hours + hours,
+                    minutes = d.minutes + minutes,
+                    seconds = d.seconds + seconds
+                )
+            )
+        }
+    }
+
+    fun resetShiftDelta() {
+        updateConfig { it.copy(shiftDelta = DateShiftDelta()) }
+    }
+
+    fun applyCoordinatePaste(raw: String): Boolean {
+        val point = CoordinateParser.parse(raw) ?: return false
+        updateConfig {
+            it.copy(
+                gpsMode = GpsEditMode.SET,
+                latitude = point.latitude,
+                longitude = point.longitude
+            )
+        }
+        return true
+    }
+
+    fun setLocation(latitude: Double, longitude: Double) {
+        updateConfig {
+            it.copy(
+                gpsMode = GpsEditMode.SET,
+                latitude = latitude,
+                longitude = longitude
+            )
+        }
+    }
+
+    fun startBatchApply() {
+        val current = _uiState.value
+        if (current.editorItems.isEmpty() || current.isApplyingBatch) return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isApplyingBatch = true,
+                    progress = BatchProgress(0, current.editorItems.size, "")
+                )
+            }
+            val results = repository.applyBatchEdit(
+                items = current.editorItems,
+                config = current.config,
+                onProgress = { prog ->
+                    _uiState.update { it.copy(progress = prog) }
+                }
+            )
+            _uiState.update {
+                it.copy(
+                    isApplyingBatch = false,
+                    progress = null,
+                    results = results,
+                    screen = AppScreen.RESULTS
+                )
+            }
+        }
+    }
+
+    fun navigateBackToGallery(shouldRefresh: Boolean = false) {
+        _uiState.update {
+            it.copy(
+                screen = AppScreen.GALLERY,
+                selectedIds = if (shouldRefresh) emptySet() else it.selectedIds
+            )
+        }
+        if (shouldRefresh && _uiState.value.hasGalleryPermission) {
+            refreshGallery()
+        }
+    }
+
+    fun showMessage(message: String) {
+        _uiState.update { it.copy(snackbarMessage = message) }
+    }
+
+    fun clearSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
+    }
+}

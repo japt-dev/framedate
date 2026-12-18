@@ -1,0 +1,589 @@
+package com.japt.metashift.data
+
+import android.Manifest
+import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import androidx.core.content.ContextCompat
+import com.japt.metashift.data.metadata.ImageMetadataEditor
+import com.japt.metashift.data.metadata.Mp4MetadataEditor
+import com.japt.metashift.domain.DateCalculator
+import com.japt.metashift.domain.model.BatchEditConfig
+import com.japt.metashift.domain.model.BatchItemResult
+import com.japt.metashift.domain.model.BatchProgress
+import com.japt.metashift.domain.model.MediaFormat
+import com.japt.metashift.domain.model.MediaItem
+import com.japt.metashift.domain.model.MediaKind
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.coroutines.coroutineContext
+
+class MediaRepository(private val context: Context) {
+
+    private val resolver: ContentResolver = context.contentResolver
+
+    suspend fun loadGalleryMedia(): List<MediaItem> = withContext(Dispatchers.IO) {
+        val items = mutableListOf<MediaItem>()
+        items.addAll(queryImages())
+        items.addAll(queryVideos())
+        items.sortedByDescending { it.effectiveDateMillis }
+    }
+
+    private fun queryImages(): List<MediaItem> {
+        val result = mutableListOf<MediaItem>()
+        val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(
+            MediaStore.Images.Media._ID,
+            MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.RELATIVE_PATH,
+            MediaStore.Images.Media.MIME_TYPE,
+            MediaStore.Images.Media.SIZE,
+            MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Images.Media.DATE_TAKEN,
+            MediaStore.Images.Media.DATE_MODIFIED
+        )
+
+        resolver.query(
+            collection,
+            projection,
+            null,
+            null,
+            "${MediaStore.Images.Media.DATE_TAKEN} DESC, ${MediaStore.Images.Media.DATE_MODIFIED} DESC"
+        )?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
+            val relPathCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.RELATIVE_PATH)
+            val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
+            val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+            val dateTakenCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
+            val dateModCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
+
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
+                val name = cursor.getString(nameCol) ?: "IMG_$id"
+                val relPath = cursor.getString(relPathCol) ?: ""
+                val mime = cursor.getString(mimeCol) ?: "image/jpeg"
+                val size = cursor.getLong(sizeCol)
+                val bucket = cursor.getString(bucketCol) ?: "Galería"
+                val dateTaken = cursor.getLong(dateTakenCol)
+                val dateMod = cursor.getLong(dateModCol) * 1000L
+                val effectiveDate = if (dateTaken > 0L) dateTaken else dateMod
+                val uri = ContentUris.withAppendedId(collection, id)
+
+                result.add(
+                    MediaItem(
+                        id = id,
+                        uri = uri,
+                        displayName = name,
+                        relativePath = relPath,
+                        mimeType = mime,
+                        kind = MediaKind.IMAGE,
+                        format = MediaFormat.fromMimeAndName(mime, name),
+                        sizeBytes = size,
+                        bucketName = bucket,
+                        dateTakenMillis = effectiveDate
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    private fun queryVideos(): List<MediaItem> {
+        val result = mutableListOf<MediaItem>()
+        val collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(
+            MediaStore.Video.Media._ID,
+            MediaStore.Video.Media.DISPLAY_NAME,
+            MediaStore.Video.Media.RELATIVE_PATH,
+            MediaStore.Video.Media.MIME_TYPE,
+            MediaStore.Video.Media.SIZE,
+            MediaStore.Video.Media.DURATION,
+            MediaStore.Video.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Video.Media.DATE_TAKEN,
+            MediaStore.Video.Media.DATE_MODIFIED
+        )
+
+        resolver.query(
+            collection,
+            projection,
+            null,
+            null,
+            "${MediaStore.Video.Media.DATE_TAKEN} DESC, ${MediaStore.Video.Media.DATE_MODIFIED} DESC"
+        )?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
+            val relPathCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.RELATIVE_PATH)
+            val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.MIME_TYPE)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
+            val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
+            val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)
+            val dateTakenCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_TAKEN)
+            val dateModCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_MODIFIED)
+
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
+                val name = cursor.getString(nameCol) ?: "VID_$id"
+                val relPath = cursor.getString(relPathCol) ?: ""
+                val mime = cursor.getString(mimeCol) ?: "video/mp4"
+                val size = cursor.getLong(sizeCol)
+                val duration = cursor.getLong(durationCol)
+                val bucket = cursor.getString(bucketCol) ?: "Videos"
+                val dateTaken = cursor.getLong(dateTakenCol)
+                val dateMod = cursor.getLong(dateModCol) * 1000L
+                val effectiveDate = if (dateTaken > 0L) dateTaken else dateMod
+                val uri = ContentUris.withAppendedId(collection, id)
+
+                result.add(
+                    MediaItem(
+                        id = -id, // negative to avoid colliding with Image IDs
+                        uri = uri,
+                        displayName = name,
+                        relativePath = relPath,
+                        mimeType = mime,
+                        kind = MediaKind.VIDEO,
+                        format = MediaFormat.fromMimeAndName(mime, name),
+                        sizeBytes = size,
+                        durationMs = duration,
+                        bucketName = bucket,
+                        dateTakenMillis = effectiveDate
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    suspend fun resolveSafUris(uris: List<Uri>): List<MediaItem> = withContext(Dispatchers.IO) {
+        uris.mapIndexedNotNull { idx, uri ->
+            runCatching {
+                var name = "archivo_${idx + 1}"
+                var size = 0L
+                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+                    ?.use { c ->
+                        if (c.moveToFirst()) {
+                            c.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let {
+                                name = c.getString(it) ?: name
+                            }
+                            c.getColumnIndex(OpenableColumns.SIZE).takeIf { it >= 0 }?.let {
+                                size = c.getLong(it)
+                            }
+                        }
+                    }
+                val mime = resolver.getType(uri) ?: guessMimeFromName(name)
+                val format = MediaFormat.fromMimeAndName(mime, name)
+                val kind = if (mime.startsWith("video/") || format == MediaFormat.MP4 || format == MediaFormat.MOV) {
+                    MediaKind.VIDEO
+                } else {
+                    MediaKind.IMAGE
+                }
+
+                val readableFolder = extractReadableSafFolder(uri, name)
+                MediaItem(
+                    id = uri.toString().hashCode().toLong(),
+                    uri = uri,
+                    displayName = name,
+                    relativePath = readableFolder,
+                    mimeType = mime,
+                    kind = kind,
+                    format = format,
+                    sizeBytes = size,
+                    bucketName = readableFolder.substringAfterLast('/').ifBlank { "Importados" },
+                    dateTakenMillis = System.currentTimeMillis(),
+                    isFromSaf = true
+                )
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * Resolves all supported image/video files inside a user-selected SAF folder (ACTION_OPEN_DOCUMENT_TREE),
+     * including direct children so users can batch-edit an entire folder in one tap.
+     */
+    suspend fun resolveSafTreeUri(treeUri: Uri): List<MediaItem> = withContext(Dispatchers.IO) {
+        val treeDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+            ?: return@withContext emptyList()
+        val folderDisplayPath = treeDocId.substringAfter(':', treeDocId).trim('/')
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        )
+
+        val result = mutableListOf<MediaItem>()
+        resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            val sizeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
+            val modCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+
+            while (cursor.moveToNext()) {
+                val docId = cursor.getString(idCol) ?: continue
+                val name = cursor.getString(nameCol) ?: continue
+                val mime = cursor.getString(mimeCol) ?: guessMimeFromName(name)
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) continue
+
+                val format = MediaFormat.fromMimeAndName(mime, name)
+                val isImage = mime.startsWith("image/") || format in listOf(
+                    MediaFormat.JPEG, MediaFormat.PNG, MediaFormat.WEBP, MediaFormat.HEIC
+                )
+                val isVideo = mime.startsWith("video/") || format in listOf(MediaFormat.MP4, MediaFormat.MOV)
+                if (!isImage && !isVideo) continue
+
+                val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+                val size = cursor.getLong(sizeCol)
+                val lastMod = cursor.getLong(modCol).takeIf { it > 0L } ?: System.currentTimeMillis()
+
+                result.add(
+                    MediaItem(
+                        id = docUri.toString().hashCode().toLong(),
+                        uri = docUri,
+                        displayName = name,
+                        relativePath = folderDisplayPath,
+                        mimeType = mime,
+                        kind = if (isVideo) MediaKind.VIDEO else MediaKind.IMAGE,
+                        format = format,
+                        sizeBytes = size,
+                        bucketName = folderDisplayPath.substringAfterLast('/').ifBlank { "Carpeta" },
+                        dateTakenMillis = lastMod,
+                        isFromSaf = true
+                    )
+                )
+            }
+        }
+        result.sortedBy { it.displayName }
+    }
+
+    private fun extractReadableSafFolder(uri: Uri, fileName: String): String {
+        val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return ""
+        val cleaned = docId.substringAfter(':', docId)
+        val withoutFile = if (cleaned.endsWith(fileName)) {
+            cleaned.removeSuffix(fileName).trimEnd('/')
+        } else {
+            cleaned.substringBeforeLast('/', "")
+        }
+        return withoutFile
+    }
+
+    /**
+     * Reads embedded EXIF / MP4 header metadata for the selected batch so the preview
+     * shows the exact original timestamp, GPS and description stored inside each file.
+     */
+    suspend fun enrichItemsWithEmbeddedMetadata(items: List<MediaItem>): List<MediaItem> =
+        withContext(Dispatchers.IO) {
+            items.map { item ->
+                coroutineContext.ensureActive()
+                val temp = copyUriToTempFile(item) ?: return@map item
+                try {
+                    when (item.kind) {
+                        MediaKind.IMAGE -> {
+                            val meta = ImageMetadataEditor.readMetadata(temp)
+                            item.copy(
+                                exifDateMillis = meta.dateTakenMillis ?: item.dateTakenMillis,
+                                latitude = meta.location?.latitude,
+                                longitude = meta.location?.longitude,
+                                description = meta.description
+                            )
+                        }
+                        MediaKind.VIDEO -> {
+                            val meta = Mp4MetadataEditor.readMetadata(temp)
+                            item.copy(
+                                exifDateMillis = meta.creationTimeMillis ?: item.dateTakenMillis,
+                                latitude = meta.location?.latitude,
+                                longitude = meta.location?.longitude,
+                                description = meta.description
+                            )
+                        }
+                    }
+                } finally {
+                    temp.delete()
+                }
+            }
+        }
+
+    suspend fun applyBatchEdit(
+        items: List<MediaItem>,
+        config: BatchEditConfig,
+        onProgress: (BatchProgress) -> Unit
+    ): List<BatchItemResult> = withContext(Dispatchers.IO) {
+        val sortedItems = items.sortedBy { it.effectiveDateMillis }
+        val results = mutableListOf<BatchItemResult>()
+
+        sortedItems.forEachIndexed { index, item ->
+            coroutineContext.ensureActive()
+            onProgress(BatchProgress(index, sortedItems.size, item.displayName))
+            val targetDate = DateCalculator.computeTargetDate(
+                originalMillis = item.effectiveDateMillis,
+                indexInBatch = index,
+                config = config
+            )
+            val result = processSingleItem(item, targetDate, config)
+            results.add(result)
+            onProgress(BatchProgress(index + 1, sortedItems.size, item.displayName))
+        }
+        results
+    }
+
+    private fun processSingleItem(
+        item: MediaItem,
+        targetDateMillis: Long?,
+        config: BatchEditConfig
+    ): BatchItemResult {
+        val tempIn = copyUriToTempFile(item)
+            ?: return BatchItemResult(item, false, "No se pudo leer el archivo original")
+        var tempOut: File? = null
+
+        return try {
+            when {
+                item.format == MediaFormat.HEIC -> {
+                    if (config.convertHeicToJpeg) {
+                        val jpgFile = File(context.cacheDir, "heic_conv_${System.nanoTime()}.jpg")
+                        tempOut = jpgFile
+                        ImageMetadataEditor.convertHeicToJpegWithMetadata(
+                            sourceHeicFile = tempIn,
+                            targetJpegFile = jpgFile,
+                            newEpochMillis = targetDateMillis,
+                            zoneId = config.zoneId,
+                            gpsMode = config.gpsMode,
+                            latitude = config.latitude,
+                            longitude = config.longitude,
+                            editDescription = config.editDescription,
+                            description = config.description
+                        )
+                        val newName = replaceExtension(item.displayName, "jpg")
+                        saveAsNewMediaStoreCopy(
+                            sourceFile = jpgFile,
+                            displayName = newName,
+                            mimeType = "image/jpeg",
+                            kind = MediaKind.IMAGE,
+                            dateTakenMillis = targetDateMillis ?: item.effectiveDateMillis
+                        )
+                        BatchItemResult(
+                            item = item,
+                            success = true,
+                            message = "Convertido a JPEG en Pictures/MetaShift con EXIF actualizado",
+                            newDateMillis = targetDateMillis,
+                            convertedToJpeg = true
+                        )
+                    } else {
+                        if (targetDateMillis != null && !item.isFromSaf) {
+                            updateMediaStoreTimestamps(item.uri, targetDateMillis)
+                        }
+                        BatchItemResult(
+                            item = item,
+                            success = true,
+                            message = "Actualizada fecha en MediaStore (HEIC no soporta escritura EXIF in-place)",
+                            newDateMillis = targetDateMillis
+                        )
+                    }
+                }
+
+                item.kind == MediaKind.IMAGE && item.format.supportsInPlaceExif -> {
+                    ImageMetadataEditor.writeMetadata(
+                        file = tempIn,
+                        newEpochMillis = targetDateMillis,
+                        zoneId = config.zoneId,
+                        gpsMode = config.gpsMode,
+                        latitude = config.latitude,
+                        longitude = config.longitude,
+                        editDescription = config.editDescription,
+                        description = config.description
+                    )
+                    persistModifiedFile(item, tempIn, targetDateMillis, config.overwriteOriginals)
+                }
+
+                item.kind == MediaKind.VIDEO && (item.format == MediaFormat.MP4 || item.format == MediaFormat.MOV) -> {
+                    Mp4MetadataEditor.writeMetadata(
+                        file = tempIn,
+                        newEpochMillis = targetDateMillis,
+                        gpsMode = config.gpsMode,
+                        latitude = config.latitude,
+                        longitude = config.longitude,
+                        editDescription = config.editDescription,
+                        description = config.description
+                    )
+                    persistModifiedFile(item, tempIn, targetDateMillis, config.overwriteOriginals)
+                }
+
+                else -> {
+                    BatchItemResult(
+                        item = item,
+                        success = false,
+                        message = "Formato ${item.format.badge} no soportado para edición de metadatos"
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            BatchItemResult(
+                item = item,
+                success = false,
+                message = e.localizedMessage ?: "Error al procesar el archivo"
+            )
+        } finally {
+            tempIn.delete()
+            tempOut?.delete()
+        }
+    }
+
+    private fun persistModifiedFile(
+        item: MediaItem,
+        modifiedFile: File,
+        targetDateMillis: Long?,
+        overwriteOriginals: Boolean
+    ): BatchItemResult {
+        val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
+        return if (overwriteOriginals) {
+            resolver.openOutputStream(item.uri, "wt")?.use { out ->
+                modifiedFile.inputStream().use { input -> input.copyTo(out) }
+            } ?: throw IllegalStateException("Sin permiso de escritura sobre el archivo original")
+
+            if (!item.isFromSaf && targetDateMillis != null) {
+                updateMediaStoreTimestamps(item.uri, targetDateMillis)
+            }
+            BatchItemResult(
+                item = item,
+                success = true,
+                message = "Actualizado correctamente",
+                newDateMillis = targetDateMillis
+            )
+        } else {
+            val outName = prefixCopyName(item.displayName)
+            saveAsNewMediaStoreCopy(
+                sourceFile = modifiedFile,
+                displayName = outName,
+                mimeType = item.mimeType,
+                kind = item.kind,
+                dateTakenMillis = effectiveDate
+            )
+            val folder = if (item.kind == MediaKind.IMAGE) "Pictures/MetaShift" else "Movies/MetaShift"
+            BatchItemResult(
+                item = item,
+                success = true,
+                message = "Copia guardada en $folder",
+                newDateMillis = targetDateMillis
+            )
+        }
+    }
+
+    private fun saveAsNewMediaStoreCopy(
+        sourceFile: File,
+        displayName: String,
+        mimeType: String,
+        kind: MediaKind,
+        dateTakenMillis: Long
+    ) {
+        val collection = if (kind == MediaKind.IMAGE) {
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
+        val relativePath = if (kind == MediaKind.IMAGE) {
+            "${Environment.DIRECTORY_PICTURES}/MetaShift"
+        } else {
+            "${Environment.DIRECTORY_MOVIES}/MetaShift"
+        }
+
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMillis)
+            put(MediaStore.MediaColumns.DATE_MODIFIED, dateTakenMillis / 1000L)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+
+        val newUri = resolver.insert(collection, values)
+            ?: throw IllegalStateException("No se pudo crear la copia en MediaStore")
+
+        try {
+            resolver.openOutputStream(newUri)?.use { out ->
+                sourceFile.inputStream().use { input -> input.copyTo(out) }
+            } ?: throw IllegalStateException("No se pudo abrir stream de salida para la copia")
+
+            val doneValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+                put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMillis)
+                put(MediaStore.MediaColumns.DATE_MODIFIED, dateTakenMillis / 1000L)
+            }
+            resolver.update(newUri, doneValues, null, null)
+        } catch (e: Exception) {
+            resolver.delete(newUri, null, null)
+            throw e
+        }
+    }
+
+    private fun updateMediaStoreTimestamps(uri: Uri, targetDateMillis: Long) {
+        runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DATE_TAKEN, targetDateMillis)
+                put(MediaStore.MediaColumns.DATE_MODIFIED, targetDateMillis / 1000L)
+            }
+            resolver.update(uri, values, null, null)
+        }
+    }
+
+    private fun copyUriToTempFile(item: MediaItem): File? {
+        val readUri = if (!item.isFromSaf && hasMediaLocationPermission()) {
+            runCatching { MediaStore.setRequireOriginal(item.uri) }.getOrElse { item.uri }
+        } else {
+            item.uri
+        }
+
+        val ext = item.displayName.substringAfterLast('.', "tmp")
+        val temp = File(context.cacheDir, "ms_${System.nanoTime()}.$ext")
+        return runCatching {
+            resolver.openInputStream(readUri)?.use { input ->
+                FileOutputStream(temp).use { output -> input.copyTo(output) }
+            } ?: return null
+            temp
+        }.getOrElse {
+            temp.delete()
+            null
+        }
+    }
+
+    private fun hasMediaLocationPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_MEDIA_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun guessMimeFromName(name: String): String {
+        val lower = name.lowercase()
+        return when {
+            lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
+            lower.endsWith(".png") -> "image/png"
+            lower.endsWith(".webp") -> "image/webp"
+            lower.endsWith(".heic") || lower.endsWith(".heif") -> "image/heic"
+            lower.endsWith(".mov") -> "video/quicktime"
+            lower.endsWith(".mp4") || lower.endsWith(".m4v") -> "video/mp4"
+            else -> "application/octet-stream"
+        }
+    }
+
+    private fun replaceExtension(name: String, newExt: String): String {
+        val base = name.substringBeforeLast('.', name)
+        return "$base.$newExt"
+    }
+
+    private fun prefixCopyName(name: String): String {
+        return "fixed_$name"
+    }
+}

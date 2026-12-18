@@ -1,0 +1,65 @@
+package com.japt.metashift.domain
+
+import com.japt.metashift.domain.model.BatchEditConfig
+import com.japt.metashift.domain.model.DateEditMode
+import com.japt.metashift.domain.model.DateShiftDelta
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+class DateCalculatorTest {
+
+    private val mexicoZone = ZoneId.of("America/Mexico_City")
+
+    @Test
+    fun shiftByOneYearPreservesExactTimeOfDay() {
+        val original = ZonedDateTime.of(2025, 12, 18, 14, 35, 12, 0, mexicoZone)
+            .toInstant().toEpochMilli()
+
+        val config = BatchEditConfig(
+            dateMode = DateEditMode.SHIFT,
+            shiftDelta = DateShiftDelta(years = 1),
+            zoneId = mexicoZone
+        )
+
+        val target = DateCalculator.computeTargetDate(original, 0, config)!!
+        assertEquals("2026:12:18 14:35:12", DateCalculator.formatExifDateTime(target, mexicoZone))
+        assertEquals("-06:00", DateCalculator.formatExifOffset(target, mexicoZone))
+    }
+
+    @Test
+    fun fixedDateWithIncrementAddsOneSecondPerPhoto() {
+        val fixed = ZonedDateTime.of(2026, 6, 10, 18, 0, 0, 0, mexicoZone)
+            .toInstant().toEpochMilli()
+
+        val config = BatchEditConfig(
+            dateMode = DateEditMode.FIXED,
+            fixedDateTimeMillis = fixed,
+            incrementSecondsPerItem = true,
+            zoneId = mexicoZone
+        )
+
+        val first = DateCalculator.computeTargetDate(0L, 0, config)!!
+        val fourth = DateCalculator.computeTargetDate(0L, 3, config)!!
+        assertEquals("2026:06:10 18:00:00", DateCalculator.formatExifDateTime(first, mexicoZone))
+        assertEquals("2026:06:10 18:00:03", DateCalculator.formatExifDateTime(fourth, mexicoZone))
+    }
+
+    @Test
+    fun parseExifDateTimeRespectsOffset() {
+        val millis = DateCalculator.parseExifDateTime("2025:11:05 09:15:30", "-06:00", mexicoZone)!!
+        assertEquals("2025:11:05 09:15:30", DateCalculator.formatExifDateTime(millis, mexicoZone))
+    }
+
+    @Test
+    fun zeroShiftReturnsNull() {
+        val config = BatchEditConfig(
+            dateMode = DateEditMode.SHIFT,
+            shiftDelta = DateShiftDelta(),
+            zoneId = mexicoZone
+        )
+        assertNull(DateCalculator.computeTargetDate(1_700_000_000_000L, 0, config))
+    }
+}

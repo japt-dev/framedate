@@ -1,0 +1,126 @@
+package com.japt.metashift.domain.model
+
+import android.net.Uri
+import java.time.ZoneId
+
+enum class MediaKind {
+    IMAGE,
+    VIDEO
+}
+
+enum class MediaFormat(val badge: String, val supportsInPlaceExif: Boolean) {
+    JPEG("JPG", true),
+    PNG("PNG", true),
+    WEBP("WEBP", true),
+    HEIC("HEIC", false),
+    MP4("MP4", true),
+    MOV("MOV", true),
+    OTHER("FILE", false);
+
+    companion object {
+        fun fromMimeAndName(mimeType: String?, displayName: String?): MediaFormat {
+            val mime = mimeType?.lowercase().orEmpty()
+            val name = displayName?.lowercase().orEmpty()
+            return when {
+                mime.contains("jpeg") || mime.contains("jpg") || name.endsWith(".jpg") || name.endsWith(".jpeg") -> JPEG
+                mime.contains("png") || name.endsWith(".png") -> PNG
+                mime.contains("webp") || name.endsWith(".webp") -> WEBP
+                mime.contains("heic") || mime.contains("heif") || name.endsWith(".heic") || name.endsWith(".heif") -> HEIC
+                mime.contains("quicktime") || name.endsWith(".mov") -> MOV
+                mime.contains("mp4") || mime.contains("m4v") || name.endsWith(".mp4") || name.endsWith(".m4v") -> MP4
+                else -> OTHER
+            }
+        }
+    }
+}
+
+data class MediaItem(
+    val id: Long,
+    val uri: Uri,
+    val displayName: String,
+    val relativePath: String = "",
+    val mimeType: String,
+    val kind: MediaKind,
+    val format: MediaFormat,
+    val sizeBytes: Long,
+    val durationMs: Long? = null,
+    val bucketName: String = "",
+    val dateTakenMillis: Long,
+    val exifDateMillis: Long? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val description: String? = null,
+    val isFromSaf: Boolean = false
+) {
+    val effectiveDateMillis: Long
+        get() = exifDateMillis ?: dateTakenMillis
+
+    val folderDisplayPath: String
+        get() = relativePath.trimEnd('/').ifBlank { bucketName.ifBlank { "Almacenamiento" } }
+
+    val fullDisplayPath: String
+        get() {
+            val folder = relativePath.trimEnd('/')
+            return if (folder.isNotBlank()) "$folder/$displayName" else displayName
+        }
+}
+
+enum class DateEditMode {
+    NONE,
+    SHIFT,
+    FIXED
+}
+
+data class DateShiftDelta(
+    val years: Int = 0,
+    val months: Int = 0,
+    val days: Int = 0,
+    val hours: Int = 0,
+    val minutes: Int = 0,
+    val seconds: Int = 0
+) {
+    val isZero: Boolean
+        get() = years == 0 && months == 0 && days == 0 && hours == 0 && minutes == 0 && seconds == 0
+}
+
+enum class GpsEditMode {
+    UNCHANGED,
+    SET,
+    CLEAR
+}
+
+data class BatchEditConfig(
+    val dateMode: DateEditMode = DateEditMode.SHIFT,
+    val shiftDelta: DateShiftDelta = DateShiftDelta(years = 1),
+    val fixedDateTimeMillis: Long = System.currentTimeMillis(),
+    val incrementSecondsPerItem: Boolean = true,
+    val zoneId: ZoneId = ZoneId.systemDefault(),
+    val gpsMode: GpsEditMode = GpsEditMode.UNCHANGED,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val editDescription: Boolean = false,
+    val description: String = "",
+    val overwriteOriginals: Boolean = true,
+    val convertHeicToJpeg: Boolean = true
+) {
+    val hasAnyChange: Boolean
+        get() = (dateMode == DateEditMode.SHIFT && !shiftDelta.isZero) ||
+            dateMode == DateEditMode.FIXED ||
+            gpsMode == GpsEditMode.CLEAR ||
+            (gpsMode == GpsEditMode.SET && latitude != null && longitude != null) ||
+            editDescription
+}
+
+data class BatchItemResult(
+    val item: MediaItem,
+    val success: Boolean,
+    val message: String,
+    val newDateMillis: Long? = null,
+    val convertedToJpeg: Boolean = false
+)
+
+data class BatchProgress(
+    val processed: Int,
+    val total: Int,
+    val currentFileName: String
+)
