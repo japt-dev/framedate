@@ -1,11 +1,12 @@
 # Progress — MetaShift
 
-## Completado (v1.0.0)
-- [x] Inicialización de Git (`main`), `.gitignore`, `README.md` y Memory Bank (`init-memory`).
-- [x] Configuración de Gradle 9.3.1 + AGP 9.1.0 + Kotlin 2.3.20 + Compose BOM 2026.03.01.
-- [x] Motores de dominio y metadatos (`DateCalculator`, `CoordinateParser`, `ImageMetadataEditor`, `Mp4MetadataEditor`, `MediaRepository`).
-- [x] UI/UX simplificada tipo Files by Google (`ui-ux-pro-max`): Carpetas con rutas, Archivos Lista/Cuadrícula, `OpenDocumentTree`, Editor con vista previa Antes → Después y secciones colapsables.
-- [x] Suite de tests unitarios JVM (`./gradlew testDebugUnitTest`): PASS.
-- [x] Compilación APK debug (`app/build/outputs/apk/debug/app-debug.apk`): PASS.
-- [x] Pruebas automatizadas E2E en Samsung Galaxy S25 Ultra (`100.123.139.74:41395`): PASS (fotos JPEG + video MP4 verificados byte-a-byte, 0 errores en `logcat`).
-- [x] Commit inicial en `main` y tag SemVer `v1.0.0`.
+## v1.0.0 (Etiquetado y verificado en S25 Ultra)
+- [x] Motores EXIF + MP4 ISO BMFF + MediaStore/SAF + tests unitarios + E2E binario en dispositivo físico (`v1.0.0`).
+
+## v1.3.0 (Etiquetado y verificado en S25 Ultra)
+- [x] Fusión **Material You (Dynamic Color) + One UI** (AMOLED `#000000`, `LargeTopAppBar`, contenedores agrupados `26.dp`, Floating Pill Dock).
+- [x] Corrección de textos en pantalla real (`+ Abrir` en 1 línea, rangos de fecha compactos, singular `"1 archivo"`).
+- [x] Pantalla de **Ajustes** persistente (`SettingsRepository` + `SettingsScreen`) con personalización inspirada en apps de escritorio (Lightroom, ExifToolGUI, DigiKam, Photo Mechanic).
+- [x] Build APK debug (`app/build/outputs/apk/debug/app-debug.apk`) con 0 warnings y `testDebugUnitTest` PASS.
+- [x] Instalación y prueba automatizada en Galaxy S25 Ultra (`100.123.139.74:35645`): PASS (489 ms cold start, 0 errores en `logcat`).
+- [x] Commit en `main` y tag SemVer `v1.3.0`.

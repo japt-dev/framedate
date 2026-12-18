@@ -17,6 +17,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -30,11 +31,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.japt.metashift.data.ThemeMode
 import com.japt.metashift.ui.AppScreen
 import com.japt.metashift.ui.MetaShiftViewModel
 import com.japt.metashift.ui.screens.BatchEditorScreen
 import com.japt.metashift.ui.screens.GalleryScreen
 import com.japt.metashift.ui.screens.ResultsScreen
+import com.japt.metashift.ui.screens.SettingsScreen
 import com.japt.metashift.ui.theme.MetaShiftTheme
 
 class MainActivity : ComponentActivity() {
@@ -42,10 +45,29 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MetaShiftTheme {
-                MetaShiftApp()
-            }
+            MetaShiftRoot()
         }
+    }
+}
+
+@Composable
+private fun MetaShiftRoot(
+    viewModel: MetaShiftViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings = uiState.settings
+    val darkTheme = when (settings.themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    MetaShiftTheme(
+        darkTheme = darkTheme,
+        dynamicColor = settings.useDynamicColor,
+        amoledBlack = settings.amoledBlack
+    ) {
+        MetaShiftApp(viewModel = viewModel)
     }
 }
 
@@ -181,6 +203,7 @@ private fun MetaShiftApp(
                     onTabChange = viewModel::setBrowseTab,
                     onToggleViewMode = viewModel::toggleFileViewMode,
                     onFilterChange = viewModel::setFilter,
+                    onSearchQueryChange = viewModel::setSearchQuery,
                     onOpenFolder = viewModel::openFolder,
                     onCloseFolder = viewModel::closeOpenedFolder,
                     onEditEntireFolder = viewModel::editEntireFolder,
@@ -194,7 +217,8 @@ private fun MetaShiftApp(
                     },
                     onImportFolder = {
                         safFolderLauncher.launch(null)
-                    }
+                    },
+                    onOpenSettings = viewModel::openSettings
                 )
             }
 
@@ -262,6 +286,15 @@ private fun MetaShiftApp(
                 ResultsScreen(
                     results = uiState.results,
                     onDone = { viewModel.navigateBackToGallery(shouldRefresh = true) }
+                )
+            }
+
+            AppScreen.SETTINGS -> {
+                SettingsScreen(
+                    settings = uiState.settings,
+                    onBack = { viewModel.navigateBackToGallery(shouldRefresh = false) },
+                    onUpdateSettings = viewModel::updateSettings,
+                    onResetDefaults = viewModel::resetSettingsToDefaults
                 )
             }
         }

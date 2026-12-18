@@ -98,7 +98,8 @@ object ImageMetadataEditor {
         latitude: Double?,
         longitude: Double?,
         editDescription: Boolean,
-        description: String?
+        description: String?,
+        jpegQuality: Int = 95
     ) {
         val sourceExif = runCatching { ExifInterface(sourceHeicFile.absolutePath) }.getOrNull()
         val bitmap = BitmapFactory.decodeFile(sourceHeicFile.absolutePath)
@@ -106,7 +107,7 @@ object ImageMetadataEditor {
 
         try {
             FileOutputStream(targetJpegFile).use { out ->
-                val ok = bitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
+                val ok = bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality.coerceIn(80, 100), out)
                 if (!ok) throw IllegalStateException("Error al comprimir imagen a JPEG")
             }
         } finally {

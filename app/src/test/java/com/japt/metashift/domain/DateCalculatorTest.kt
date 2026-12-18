@@ -62,4 +62,19 @@ class DateCalculatorTest {
         )
         assertNull(DateCalculator.computeTargetDate(1_700_000_000_000L, 0, config))
     }
+
+    @Test
+    fun customIncrementStepAndFilenameTimestampWorkCorrectly() {
+        val fixed = ZonedDateTime.of(2026, 12, 18, 14, 30, 0, 0, mexicoZone)
+            .toInstant().toEpochMilli()
+        val config = BatchEditConfig(
+            dateMode = DateEditMode.FIXED,
+            fixedDateTimeMillis = fixed,
+            incrementSecondsPerItem = true,
+            incrementStepSeconds = 5,
+            zoneId = mexicoZone
+        )
+        val third = DateCalculator.computeTargetDate(0L, 2, config)!!
+        assertEquals("20261218_143010", DateCalculator.formatFilenameTimestamp(third, mexicoZone))
+    }
 }

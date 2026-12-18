@@ -1,27 +1,30 @@
 package com.japt.metashift.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -42,9 +45,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -59,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -68,6 +74,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,11 +83,11 @@ import androidx.compose.ui.unit.dp
 import com.japt.metashift.domain.DateCalculator
 import com.japt.metashift.domain.model.BatchEditConfig
 import com.japt.metashift.domain.model.DateEditMode
+import com.japt.metashift.domain.model.DateShiftDelta
 import com.japt.metashift.domain.model.GpsEditMode
 import com.japt.metashift.domain.model.MediaFormat
 import com.japt.metashift.ui.MetaShiftUiState
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -97,10 +105,16 @@ fun BatchEditorScreen(
     onApplyBatch: () -> Unit
 ) {
     val config = uiState.config
+    val use24h = uiState.settings.use24HourFormat
     val items = uiState.editorItems
     val hasHeic = remember(items) { items.any { it.format == MediaFormat.HEIC } }
 
-    var showAllPreview by remember { mutableStateOf(false) }
+    var showDetailedFiles by remember { mutableStateOf(false) }
+    var showFineTimeSteppers by remember {
+        mutableStateOf(
+            config.shiftDelta.hours != 0 || config.shiftDelta.minutes != 0 || config.shiftDelta.seconds != 0
+        )
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var pasteInput by remember { mutableStateOf("") }
@@ -108,14 +122,37 @@ fun BatchEditorScreen(
     var descExpanded by remember { mutableStateOf(config.editDescription) }
     var saveExpanded by remember { mutableStateOf(hasHeic) }
 
+    val firstItem = items.firstOrNull()
+    val firstTargetDate = firstItem?.let {
+        DateCalculator.computeTargetDate(it.effectiveDateMillis, 0, config)
+    }
+
+    val ctaLabel = remember(config, items.size) {
+        val actionSummary = when (config.dateMode) {
+            DateEditMode.SHIFT -> formatShiftBadge(config.shiftDelta).ifBlank { "cambios" }
+            DateEditMode.FIXED -> "fecha fija"
+            DateEditMode.NONE -> "cambios"
+        }
+        "Aplicar $actionSummary a ${items.size} archivo(s)"
+    }
+
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                ),
                 title = {
                     Column {
                         Text(
                             text = "Editar ${items.size} archivo(s)",
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = "Zona horaria: ${config.zoneId.id}",
@@ -132,23 +169,53 @@ fun BatchEditorScreen(
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 6.dp, shadowElevation = 8.dp) {
-                Row(
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 4.dp
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    // Quick visibility of save mode right above the CTA so users never overwrite by surprise
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (config.overwriteOriginals) {
+                                "Modo: Sobrescribir originales"
+                            } else {
+                                "Modo: Guardar copias en MetaShift"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(
+                            onClick = {
+                                onUpdateConfig { it.copy(overwriteOriginals = !it.overwriteOriginals) }
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text(if (config.overwriteOriginals) "Usar copias" else "Sobrescribir")
+                        }
+                    }
+
                     Button(
                         onClick = onApplyBatch,
                         enabled = config.hasAnyChange && !uiState.isApplyingBatch && !uiState.isEnrichingMetadata,
-                        modifier = Modifier.fillMaxWidth()
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Aplicar cambios a ${items.size} archivo(s)")
+                        Text(ctaLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -160,100 +227,183 @@ fun BatchEditorScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (uiState.isEnrichingMetadata) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(
-                    text = "Leyendo metadatos EXIF / MP4 embebidos...",
+                    text = "Leyendo fechas EXIF / MP4 embebidas...",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            // 1. Live Before -> After Preview Card
+            // 1. Hero Before -> After Summary Card (Material You primaryContainer + One UI 26dp)
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                )
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                ),
+                shape = RoundedCornerShape(26.dp)
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Vista previa (Antes → Después)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            text = "Vista previa del lote",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
-                        if (items.size > 3) {
-                            TextButton(onClick = { showAllPreview = !showAllPreview }) {
-                                Text(if (showAllPreview) "Ver menos" else "Ver todos (${items.size})")
+                        if (config.dateMode == DateEditMode.SHIFT && !config.shiftDelta.isZero) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary
+                            ) {
+                                Text(
+                                    text = formatShiftBadge(config.shiftDelta),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
                             }
                         }
                     }
 
-                    val previewItems = if (showAllPreview) items else items.take(3)
-                    previewItems.forEachIndexed { idx, item ->
-                        val targetDate = DateCalculator.computeTargetDate(
-                            originalMillis = item.effectiveDateMillis,
-                            indexInBatch = idx,
-                            config = config
-                        )
-                        if (idx > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                    Spacer(Modifier.height(10.dp))
+
+                    if (firstItem != null) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                text = item.displayName,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(4.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer
-                            ) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = item.format.badge,
+                                    text = "ANTES",
                                     style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                )
+                                Text(
+                                    text = DateCalculator.formatDisplayDate(firstItem.effectiveDateMillis, config.zoneId, use24h),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
+                            if (firstTargetDate != null) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "DESPUÉS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                    )
+                                    Text(
+                                        text = DateCalculator.formatDisplayDate(firstTargetDate, config.zoneId, use24h),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
-                        Spacer(Modifier.height(2.dp))
+
+                        Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "/${item.fullDisplayPath}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = "/${firstItem.folderDisplayPath}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.height(2.dp))
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(
+                        onClick = { showDetailedFiles = !showDetailedFiles },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                    ) {
                         Text(
-                            text = "Antes: ${DateCalculator.formatDisplayDate(item.effectiveDateMillis, config.zoneId)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = if (showDetailedFiles) {
+                                "Ocultar lista de archivos"
+                            } else {
+                                "Ver detalle de los ${items.size} archivos y rutas"
+                            },
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        if (targetDate != null) {
-                            Text(
-                                text = "Después: ${DateCalculator.formatDisplayDate(targetDate, config.zoneId)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.tertiary
-                            )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = if (showDetailedFiles) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    AnimatedVisibility(visible = showDetailedFiles) {
+                        Column(
+                            modifier = Modifier.padding(top = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items.forEachIndexed { idx, item ->
+                                val targetDate = DateCalculator.computeTargetDate(
+                                    originalMillis = item.effectiveDateMillis,
+                                    indexInBatch = idx,
+                                    config = config
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                                ) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = item.displayName,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                text = item.format.badge,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Text(
+                                            text = "/${item.fullDisplayPath}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        val beforeStr = DateCalculator.formatDisplayDate(item.effectiveDateMillis, config.zoneId)
+                                        val afterStr = targetDate?.let { DateCalculator.formatDisplayDate(it, config.zoneId) }
+                                        Text(
+                                            text = if (afterStr != null) "$beforeStr → $afterStr" else beforeStr,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.tertiary
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // 2. Date & Time Section
+            // 2. Date & Time Section (Primary workflow, generous 48dp touch targets)
             SectionCard(
                 title = "Fecha y hora",
                 icon = Icons.Default.Schedule
@@ -275,60 +425,55 @@ fun BatchEditorScreen(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
 
                 when (config.dateMode) {
                     DateEditMode.SHIFT -> {
-                        Text(
-                            text = "Atajos rápidos",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(6.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            AssistChip(onClick = { onAddShiftDelta(1, 0, 0, 0, 0, 0) }, label = { Text("+1 año") })
-                            AssistChip(onClick = { onAddShiftDelta(-1, 0, 0, 0, 0, 0) }, label = { Text("-1 año") })
-                            AssistChip(onClick = { onAddShiftDelta(0, 1, 0, 0, 0, 0) }, label = { Text("+1 mes") })
-                            AssistChip(onClick = { onAddShiftDelta(0, -1, 0, 0, 0, 0) }, label = { Text("-1 mes") })
-                            AssistChip(onClick = { onAddShiftDelta(0, 0, 1, 0, 0, 0) }, label = { Text("+1 día") })
-                            AssistChip(onClick = { onAddShiftDelta(0, 0, -1, 0, 0, 0) }, label = { Text("-1 día") })
-                            AssistChip(onClick = { onAddShiftDelta(0, 0, 0, 1, 0, 0) }, label = { Text("+1 h") })
-                            AssistChip(onClick = { onAddShiftDelta(0, 0, 0, -1, 0, 0) }, label = { Text("-1 h") })
-                            AssistChip(onClick = onResetShiftDelta, label = { Text("Reset") })
+                            AssistChip(onClick = { onAddShiftDelta(1, 0, 0, 0, 0, 0) }, label = { Text("+1 año") }, shape = CircleShape)
+                            AssistChip(onClick = { onAddShiftDelta(-1, 0, 0, 0, 0, 0) }, label = { Text("-1 año") }, shape = CircleShape)
+                            AssistChip(onClick = { onAddShiftDelta(0, 1, 0, 0, 0, 0) }, label = { Text("+1 mes") }, shape = CircleShape)
+                            AssistChip(onClick = { onAddShiftDelta(0, -1, 0, 0, 0, 0) }, label = { Text("-1 mes") }, shape = CircleShape)
+                            AssistChip(onClick = { onAddShiftDelta(0, 0, 1, 0, 0, 0) }, label = { Text("+1 día") }, shape = CircleShape)
+                            AssistChip(onClick = { onAddShiftDelta(0, 0, -1, 0, 0, 0) }, label = { Text("-1 día") }, shape = CircleShape)
+                            if (!config.shiftDelta.isZero) {
+                                AssistChip(onClick = onResetShiftDelta, label = { Text("Reset") }, shape = CircleShape)
+                            }
                         }
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(14.dp))
                         val d = config.shiftDelta
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            DeltaStepper("Años", d.years, Modifier.weight(1f)) { delta ->
-                                onAddShiftDelta(delta, 0, 0, 0, 0, 0)
-                            }
-                            DeltaStepper("Meses", d.months, Modifier.weight(1f)) { delta ->
-                                onAddShiftDelta(0, delta, 0, 0, 0, 0)
-                            }
-                            DeltaStepper("Días", d.days, Modifier.weight(1f)) { delta ->
-                                onAddShiftDelta(0, 0, delta, 0, 0, 0)
-                            }
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TouchFriendlyStepperRow("Años", d.years) { delta -> onAddShiftDelta(delta, 0, 0, 0, 0, 0) }
+                            TouchFriendlyStepperRow("Meses", d.months) { delta -> onAddShiftDelta(0, delta, 0, 0, 0, 0) }
+                            TouchFriendlyStepperRow("Días", d.days) { delta -> onAddShiftDelta(0, 0, delta, 0, 0, 0) }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+
+                        Spacer(Modifier.height(6.dp))
+                        TextButton(
+                            onClick = { showFineTimeSteppers = !showFineTimeSteppers },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
                         ) {
-                            DeltaStepper("Horas", d.hours, Modifier.weight(1f)) { delta ->
-                                onAddShiftDelta(0, 0, 0, delta, 0, 0)
-                            }
-                            DeltaStepper("Min", d.minutes, Modifier.weight(1f)) { delta ->
-                                onAddShiftDelta(0, 0, 0, 0, delta, 0)
-                            }
-                            DeltaStepper("Seg", d.seconds, Modifier.weight(1f)) { delta ->
-                                onAddShiftDelta(0, 0, 0, 0, 0, delta)
+                            Text(if (showFineTimeSteppers) "Ocultar horas / minutos / segundos" else "Ajustar horas, minutos o segundos")
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                imageVector = if (showFineTimeSteppers) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        AnimatedVisibility(visible = showFineTimeSteppers) {
+                            Column(
+                                modifier = Modifier.padding(top = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                TouchFriendlyStepperRow("Horas", d.hours) { delta -> onAddShiftDelta(0, 0, 0, delta, 0, 0) }
+                                TouchFriendlyStepperRow("Minutos", d.minutes) { delta -> onAddShiftDelta(0, 0, 0, 0, delta, 0) }
+                                TouchFriendlyStepperRow("Segundos", d.seconds) { delta -> onAddShiftDelta(0, 0, 0, 0, 0, delta) }
                             }
                         }
                     }
@@ -341,29 +486,38 @@ fun BatchEditorScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { showDatePicker = true },
-                                modifier = Modifier.weight(1f)
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
                             ) {
                                 Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("%02d/%02d/%04d".format(zdt.dayOfMonth, zdt.monthValue, zdt.year))
                             }
                             OutlinedButton(
                                 onClick = { showTimePicker = true },
-                                modifier = Modifier.weight(1f)
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
                             ) {
                                 Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("%02d:%02d".format(zdt.hour, zdt.minute))
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Incrementar +1 seg por archivo", style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = "Incrementar +${config.incrementStepSeconds} seg por archivo",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                                 Text(
                                     "Mantiene el orden secuencial en Google Photos",
                                     style = MaterialTheme.typography.bodySmall,
@@ -382,7 +536,7 @@ fun BatchEditorScreen(
                     DateEditMode.NONE -> {
                         Text(
                             text = "Las fechas originales no se modificarán.",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -407,7 +561,7 @@ fun BatchEditorScreen(
                     val modes = listOf(
                         GpsEditMode.UNCHANGED to "Sin cambio",
                         GpsEditMode.SET to "Asignar",
-                        GpsEditMode.CLEAR to "Borrar GPS"
+                        GpsEditMode.CLEAR to "Borrar"
                     )
                     modes.forEachIndexed { index, (mode, label) ->
                         SegmentedButton(
@@ -430,9 +584,10 @@ fun BatchEditorScreen(
                         OutlinedTextField(
                             value = pasteInput,
                             onValueChange = { pasteInput = it },
-                            label = { Text("Pegar coords o link Google Maps") },
+                            label = { Text("Pegar coords o link Maps") },
                             placeholder = { Text("19.4326, -99.1332") },
                             singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedButton(
@@ -440,7 +595,9 @@ fun BatchEditorScreen(
                                 if (onPasteCoordinates(pasteInput)) {
                                     pasteInput = ""
                                 }
-                            }
+                            },
+                            shape = CircleShape,
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Usar")
                         }
@@ -453,30 +610,31 @@ fun BatchEditorScreen(
                     ) {
                         OutlinedTextField(
                             value = config.latitude?.toString().orEmpty(),
-                            onValueChange = { txt ->
-                                onUpdateConfig { it.copy(latitude = txt.toDoubleOrNull()) }
-                            },
+                            onValueChange = { txt -> onUpdateConfig { it.copy(latitude = txt.toDoubleOrNull()) } },
                             label = { Text("Latitud") },
                             singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
                             value = config.longitude?.toString().orEmpty(),
-                            onValueChange = { txt ->
-                                onUpdateConfig { it.copy(longitude = txt.toDoubleOrNull()) }
-                            },
+                            onValueChange = { txt -> onUpdateConfig { it.copy(longitude = txt.toDoubleOrNull()) } },
                             label = { Text("Longitud") },
                             singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
                         )
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = onUseCurrentLocation,
-                        modifier = Modifier.fillMaxWidth()
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -524,6 +682,7 @@ fun BatchEditorScreen(
                         onValueChange = { txt -> onUpdateConfig { it.copy(description = txt) } },
                         label = { Text("Descripción o título") },
                         placeholder = { Text("Ej. Sesión de fotos familia 2026") },
+                        shape = RoundedCornerShape(14.dp),
                         minLines = 2,
                         maxLines = 4,
                         modifier = Modifier.fillMaxWidth()
@@ -595,7 +754,6 @@ fun BatchEditorScreen(
         }
     }
 
-    // DatePicker Dialog
     if (showDatePicker) {
         val currentZdt = Instant.ofEpochMilli(config.fixedDateTimeMillis).atZone(config.zoneId)
         val initialUtcMillis = currentZdt.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -622,13 +780,12 @@ fun BatchEditorScreen(
         }
     }
 
-    // TimePicker Dialog
     if (showTimePicker) {
         val currentZdt = Instant.ofEpochMilli(config.fixedDateTimeMillis).atZone(config.zoneId)
         val timePickerState = rememberTimePickerState(
             initialHour = currentZdt.hour,
             initialMinute = currentZdt.minute,
-            is24Hour = true
+            is24Hour = use24h
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
@@ -650,7 +807,6 @@ fun BatchEditorScreen(
         )
     }
 
-    // Batch Processing Progress Dialog
     if (uiState.isApplyingBatch && uiState.progress != null) {
         val prog = uiState.progress
         val fraction = if (prog.total > 0) prog.processed.toFloat() / prog.total.toFloat() else 0f
@@ -685,31 +841,82 @@ fun BatchEditorScreen(
 }
 
 @Composable
+private fun TouchFriendlyStepperRow(
+    label: String,
+    value: Int,
+    onDelta: (Int) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FilledTonalIconButton(
+                    onClick = { onDelta(-1) },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Remove, contentDescription = "Restar $label")
+                }
+                Text(
+                    text = if (value > 0) "+$value" else value.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(42.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                FilledTonalIconButton(
+                    onClick = { onDelta(1) },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Sumar $label")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SectionCard(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     content: @Composable () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(14.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        shape = RoundedCornerShape(26.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -722,36 +929,36 @@ private fun SectionCard(
 private fun CollapsibleSectionCard(
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     expanded: Boolean,
     onToggle: () -> Unit,
     content: @Composable () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shape = RoundedCornerShape(14.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        shape = RoundedCornerShape(26.dp)
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .padding(14.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = subtitle,
@@ -768,7 +975,7 @@ private fun CollapsibleSectionCard(
                 )
             }
             AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
+                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                     HorizontalDivider(modifier = Modifier.padding(bottom = 12.dp))
                     content()
                 }
@@ -777,50 +984,14 @@ private fun CollapsibleSectionCard(
     }
 }
 
-@Composable
-private fun DeltaStepper(
-    label: String,
-    value: Int,
-    modifier: Modifier = Modifier,
-    onDelta: (Int) -> Unit
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                IconButton(
-                    onClick = { onDelta(-1) },
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(Icons.Default.Remove, contentDescription = "Restar $label", modifier = Modifier.size(16.dp))
-                }
-                Text(
-                    text = if (value > 0) "+$value" else value.toString(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                IconButton(
-                    onClick = { onDelta(1) },
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Sumar $label", modifier = Modifier.size(16.dp))
-                }
-            }
-        }
+private fun formatShiftBadge(delta: DateShiftDelta): String {
+    val parts = buildList {
+        if (delta.years != 0) add("${if (delta.years > 0) "+" else ""}${delta.years}a")
+        if (delta.months != 0) add("${if (delta.months > 0) "+" else ""}${delta.months}m")
+        if (delta.days != 0) add("${if (delta.days > 0) "+" else ""}${delta.days}d")
+        if (delta.hours != 0) add("${if (delta.hours > 0) "+" else ""}${delta.hours}h")
+        if (delta.minutes != 0) add("${if (delta.minutes > 0) "+" else ""}${delta.minutes}min")
+        if (delta.seconds != 0) add("${if (delta.seconds > 0) "+" else ""}${delta.seconds}s")
     }
+    return parts.joinToString(" ")
 }

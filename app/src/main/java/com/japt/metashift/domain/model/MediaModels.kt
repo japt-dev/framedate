@@ -94,6 +94,7 @@ data class BatchEditConfig(
     val shiftDelta: DateShiftDelta = DateShiftDelta(years = 1),
     val fixedDateTimeMillis: Long = System.currentTimeMillis(),
     val incrementSecondsPerItem: Boolean = true,
+    val incrementStepSeconds: Int = 1,
     val zoneId: ZoneId = ZoneId.systemDefault(),
     val gpsMode: GpsEditMode = GpsEditMode.UNCHANGED,
     val latitude: Double? = null,
@@ -101,7 +102,11 @@ data class BatchEditConfig(
     val editDescription: Boolean = false,
     val description: String = "",
     val overwriteOriginals: Boolean = true,
-    val convertHeicToJpeg: Boolean = true
+    val convertHeicToJpeg: Boolean = true,
+    val heicJpegQuality: Int = 95,
+    val copyFolderName: String = "MetaShift",
+    val copyFilePrefix: String = "fixed_",
+    val renameCopiesByDate: Boolean = false
 ) {
     val hasAnyChange: Boolean
         get() = (dateMode == DateEditMode.SHIFT && !shiftDelta.isZero) ||

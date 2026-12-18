@@ -4,8 +4,12 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.japt.metashift.data.AppSettings
+import com.japt.metashift.data.FolderSortOrder
 import com.japt.metashift.data.MediaRepository
+import com.japt.metashift.data.SettingsRepository
 import com.japt.metashift.domain.CoordinateParser
+import com.japt.metashift.domain.DateCalculator
 import com.japt.metashift.domain.model.BatchEditConfig
 import com.japt.metashift.domain.model.BatchItemResult
 import com.japt.metashift.domain.model.BatchProgress
@@ -23,7 +27,8 @@ import kotlinx.coroutines.launch
 enum class AppScreen {
     GALLERY,
     EDITOR,
-    RESULTS
+    RESULTS,
+    SETTINGS
 }
 
 enum class BrowseTab(val label: String) {
@@ -48,7 +53,8 @@ data class FolderSummary(
     val items: List<MediaItem>,
     val imageCount: Int,
     val videoCount: Int,
-    val coverUri: Uri
+    val coverUri: Uri,
+    val dateRangeLabel: String
 )
 
 data class MetaShiftUiState(
@@ -61,12 +67,14 @@ data class MetaShiftUiState(
     val browseTab: BrowseTab = BrowseTab.FOLDERS,
     val fileViewMode: FileViewMode = FileViewMode.LIST,
     val filter: MediaFilter = MediaFilter.ALL,
+    val searchQuery: String = "",
     val openedFolderPath: String? = null,
     val selectedIds: Set<Long> = emptySet(),
     val editorItems: List<MediaItem> = emptyList(),
     val config: BatchEditConfig = BatchEditConfig(),
     val progress: BatchProgress? = null,
     val results: List<BatchItemResult> = emptyList(),
+    val settings: AppSettings = AppSettings(),
     val snackbarMessage: String? = null
 ) {
     val kindFilteredMedia: List<MediaItem>
@@ -79,25 +87,54 @@ data class MetaShiftUiState(
         }
 
     val folders: List<FolderSummary>
-        get() = kindFilteredMedia
-            .groupBy { it.folderDisplayPath }
-            .map { (path, items) ->
-                FolderSummary(
-                    folderPath = path,
-                    folderName = path.substringAfterLast('/').ifBlank { path },
-                    items = items,
-                    imageCount = items.count { it.kind == MediaKind.IMAGE },
-                    videoCount = items.count { it.kind == MediaKind.VIDEO },
-                    coverUri = items.first().uri
-                )
-            }
-            .sortedByDescending { it.items.first().effectiveDateMillis }
+        get() {
+            val q = searchQuery.trim().lowercase()
+            return kindFilteredMedia
+                .groupBy { it.folderDisplayPath }
+                .map { (path, items) ->
+                    val newest = items.maxOf { it.effectiveDateMillis }
+                    val oldest = items.minOf { it.effectiveDateMillis }
+                    val range = DateCalculator.formatCompactDateRange(oldest, newest)
+                    FolderSummary(
+                        folderPath = path,
+                        folderName = path.substringAfterLast('/').ifBlank { path },
+                        items = items,
+                        imageCount = items.count { it.kind == MediaKind.IMAGE },
+                        videoCount = items.count { it.kind == MediaKind.VIDEO },
+                        coverUri = items.first().uri,
+                        dateRangeLabel = range
+                    )
+                }
+                .filter { folder ->
+                    q.isEmpty() ||
+                        folder.folderName.lowercase().contains(q) ||
+                        folder.folderPath.lowercase().contains(q)
+                }
+                .let { list ->
+                    when (settings.folderSortOrder) {
+                        FolderSortOrder.RECENT -> list.sortedByDescending { it.items.first().effectiveDateMillis }
+                        FolderSortOrder.NAME_ASC -> list.sortedBy { it.folderName.lowercase() }
+                        FolderSortOrder.COUNT_DESC -> list.sortedByDescending { it.items.size }
+                    }
+                }
+        }
 
     val visibleFiles: List<MediaItem>
-        get() = if (openedFolderPath != null) {
-            kindFilteredMedia.filter { it.folderDisplayPath == openedFolderPath }
-        } else {
-            kindFilteredMedia
+        get() {
+            val q = searchQuery.trim().lowercase()
+            val base = if (openedFolderPath != null) {
+                kindFilteredMedia.filter { it.folderDisplayPath == openedFolderPath }
+            } else {
+                kindFilteredMedia
+            }
+            return if (q.isEmpty()) {
+                base
+            } else {
+                base.filter {
+                    it.displayName.lowercase().contains(q) ||
+                        it.fullDisplayPath.lowercase().contains(q)
+                }
+            }
         }
 
     val selectedItems: List<MediaItem>
@@ -107,9 +144,66 @@ data class MetaShiftUiState(
 class MetaShiftViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = MediaRepository(application.applicationContext)
+    private val settingsRepository = SettingsRepository(application.applicationContext)
 
-    private val _uiState = MutableStateFlow(MetaShiftUiState())
+    private val initialSettings = settingsRepository.load()
+    private val _uiState = MutableStateFlow(
+        MetaShiftUiState(
+            fileViewMode = initialSettings.defaultFileViewMode,
+            settings = initialSettings,
+            config = buildConfigFromSettings(initialSettings)
+        )
+    )
     val uiState: StateFlow<MetaShiftUiState> = _uiState.asStateFlow()
+
+    private fun buildConfigFromSettings(s: AppSettings): BatchEditConfig {
+        return BatchEditConfig(
+            overwriteOriginals = s.defaultOverwriteOriginals,
+            convertHeicToJpeg = s.defaultConvertHeicToJpeg,
+            heicJpegQuality = s.heicJpegQuality,
+            copyFolderName = s.copyFolderName,
+            copyFilePrefix = s.copyFilePrefix,
+            renameCopiesByDate = s.renameCopiesByDate,
+            incrementStepSeconds = s.fixedDateIncrementSeconds
+        )
+    }
+
+    fun openSettings() {
+        _uiState.update { it.copy(screen = AppScreen.SETTINGS) }
+    }
+
+    fun updateSettings(transform: (AppSettings) -> AppSettings) {
+        val next = transform(_uiState.value.settings)
+        settingsRepository.save(next)
+        _uiState.update { state ->
+            state.copy(
+                settings = next,
+                fileViewMode = next.defaultFileViewMode,
+                config = state.config.copy(
+                    overwriteOriginals = next.defaultOverwriteOriginals,
+                    convertHeicToJpeg = next.defaultConvertHeicToJpeg,
+                    heicJpegQuality = next.heicJpegQuality,
+                    copyFolderName = next.copyFolderName,
+                    copyFilePrefix = next.copyFilePrefix,
+                    renameCopiesByDate = next.renameCopiesByDate,
+                    incrementStepSeconds = next.fixedDateIncrementSeconds
+                )
+            )
+        }
+    }
+
+    fun resetSettingsToDefaults() {
+        val defaults = AppSettings()
+        settingsRepository.save(defaults)
+        _uiState.update { state ->
+            state.copy(
+                settings = defaults,
+                fileViewMode = defaults.defaultFileViewMode,
+                config = buildConfigFromSettings(defaults),
+                snackbarMessage = "Ajustes restablecidos"
+            )
+        }
+    }
 
     fun onPermissionResult(granted: Boolean) {
         _uiState.update { it.copy(hasGalleryPermission = granted) }
@@ -166,6 +260,10 @@ class MetaShiftViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setFilter(filter: MediaFilter) {
         _uiState.update { it.copy(filter = filter) }
+    }
+
+    fun setSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun openFolder(folderPath: String) {

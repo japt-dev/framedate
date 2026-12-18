@@ -364,20 +364,29 @@ class MediaRepository(private val context: Context) {
                             latitude = config.latitude,
                             longitude = config.longitude,
                             editDescription = config.editDescription,
-                            description = config.description
+                            description = config.description,
+                            jpegQuality = config.heicJpegQuality
                         )
-                        val newName = replaceExtension(item.displayName, "jpg")
+                        val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
+                        val newName = buildCopyDisplayName(
+                            originalName = replaceExtension(item.displayName, "jpg"),
+                            kind = MediaKind.IMAGE,
+                            effectiveDateMillis = effectiveDate,
+                            config = config
+                        )
+                        val folderName = SettingsRepository.sanitizeFolderName(config.copyFolderName)
                         saveAsNewMediaStoreCopy(
                             sourceFile = jpgFile,
                             displayName = newName,
                             mimeType = "image/jpeg",
                             kind = MediaKind.IMAGE,
-                            dateTakenMillis = targetDateMillis ?: item.effectiveDateMillis
+                            dateTakenMillis = effectiveDate,
+                            folderName = folderName
                         )
                         BatchItemResult(
                             item = item,
                             success = true,
-                            message = "Convertido a JPEG en Pictures/MetaShift con EXIF actualizado",
+                            message = "Convertido a JPEG (${config.heicJpegQuality}%) en Pictures/$folderName",
                             newDateMillis = targetDateMillis,
                             convertedToJpeg = true
                         )
@@ -405,7 +414,7 @@ class MediaRepository(private val context: Context) {
                         editDescription = config.editDescription,
                         description = config.description
                     )
-                    persistModifiedFile(item, tempIn, targetDateMillis, config.overwriteOriginals)
+                    persistModifiedFile(item, tempIn, targetDateMillis, config)
                 }
 
                 item.kind == MediaKind.VIDEO && (item.format == MediaFormat.MP4 || item.format == MediaFormat.MOV) -> {
@@ -418,7 +427,7 @@ class MediaRepository(private val context: Context) {
                         editDescription = config.editDescription,
                         description = config.description
                     )
-                    persistModifiedFile(item, tempIn, targetDateMillis, config.overwriteOriginals)
+                    persistModifiedFile(item, tempIn, targetDateMillis, config)
                 }
 
                 else -> {
@@ -445,10 +454,10 @@ class MediaRepository(private val context: Context) {
         item: MediaItem,
         modifiedFile: File,
         targetDateMillis: Long?,
-        overwriteOriginals: Boolean
+        config: BatchEditConfig
     ): BatchItemResult {
         val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
-        return if (overwriteOriginals) {
+        return if (config.overwriteOriginals) {
             resolver.openOutputStream(item.uri, "wt")?.use { out ->
                 modifiedFile.inputStream().use { input -> input.copyTo(out) }
             } ?: throw IllegalStateException("Sin permiso de escritura sobre el archivo original")
@@ -463,21 +472,45 @@ class MediaRepository(private val context: Context) {
                 newDateMillis = targetDateMillis
             )
         } else {
-            val outName = prefixCopyName(item.displayName)
+            val folderName = SettingsRepository.sanitizeFolderName(config.copyFolderName)
+            val outName = buildCopyDisplayName(
+                originalName = item.displayName,
+                kind = item.kind,
+                effectiveDateMillis = effectiveDate,
+                config = config
+            )
             saveAsNewMediaStoreCopy(
                 sourceFile = modifiedFile,
                 displayName = outName,
                 mimeType = item.mimeType,
                 kind = item.kind,
-                dateTakenMillis = effectiveDate
+                dateTakenMillis = effectiveDate,
+                folderName = folderName
             )
-            val folder = if (item.kind == MediaKind.IMAGE) "Pictures/MetaShift" else "Movies/MetaShift"
+            val folder = if (item.kind == MediaKind.IMAGE) "Pictures/$folderName" else "Movies/$folderName"
             BatchItemResult(
                 item = item,
                 success = true,
-                message = "Copia guardada en $folder",
+                message = "Copia guardada en $folder ($outName)",
                 newDateMillis = targetDateMillis
             )
+        }
+    }
+
+    private fun buildCopyDisplayName(
+        originalName: String,
+        kind: MediaKind,
+        effectiveDateMillis: Long,
+        config: BatchEditConfig
+    ): String {
+        val ext = originalName.substringAfterLast('.', if (kind == MediaKind.VIDEO) "mp4" else "jpg")
+        val prefix = SettingsRepository.sanitizeFilePrefix(config.copyFilePrefix)
+        return if (config.renameCopiesByDate) {
+            val tag = if (kind == MediaKind.VIDEO) "VID" else "IMG"
+            val ts = DateCalculator.formatFilenameTimestamp(effectiveDateMillis, config.zoneId)
+            "${prefix}${tag}_${ts}.$ext"
+        } else {
+            "$prefix$originalName"
         }
     }
 
@@ -486,7 +519,8 @@ class MediaRepository(private val context: Context) {
         displayName: String,
         mimeType: String,
         kind: MediaKind,
-        dateTakenMillis: Long
+        dateTakenMillis: Long,
+        folderName: String = "MetaShift"
     ) {
         val collection = if (kind == MediaKind.IMAGE) {
             MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -494,9 +528,9 @@ class MediaRepository(private val context: Context) {
             MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         }
         val relativePath = if (kind == MediaKind.IMAGE) {
-            "${Environment.DIRECTORY_PICTURES}/MetaShift"
+            "${Environment.DIRECTORY_PICTURES}/$folderName"
         } else {
-            "${Environment.DIRECTORY_MOVIES}/MetaShift"
+            "${Environment.DIRECTORY_MOVIES}/$folderName"
         }
 
         val values = ContentValues().apply {

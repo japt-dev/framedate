@@ -13,8 +13,12 @@ import java.time.format.DateTimeFormatter
 object DateCalculator {
 
     private val exifFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
-    private val displayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
-    private val shortDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy")
+    private val display24hFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
+    private val display12hFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy hh:mm:ss a")
+    private val filenameTimestampFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
+    private val shortDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
+    private val compactDayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
+    private val compactShortYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yy")
     private val gpsDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy:MM:dd")
     private val gpsTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -44,7 +48,7 @@ object DateCalculator {
             DateEditMode.FIXED -> {
                 val base = Instant.ofEpochMilli(config.fixedDateTimeMillis).atZone(config.zoneId)
                 val adjusted = if (config.incrementSecondsPerItem) {
-                    base.plusSeconds(indexInBatch.toLong())
+                    base.plusSeconds(indexInBatch.toLong() * config.incrementStepSeconds.toLong())
                 } else {
                     base
                 }
@@ -92,13 +96,41 @@ object DateCalculator {
         }.getOrNull()
     }
 
-    fun formatDisplayDate(epochMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String {
+    fun formatDisplayDate(
+        epochMillis: Long,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        use24Hour: Boolean = true
+    ): String {
         if (epochMillis <= 0L) return "Sin fecha"
-        return displayFormatter.format(Instant.ofEpochMilli(epochMillis).atZone(zoneId))
+        val formatter = if (use24Hour) display24hFormatter else display12hFormatter
+        return formatter.format(Instant.ofEpochMilli(epochMillis).atZone(zoneId))
+    }
+
+    fun formatFilenameTimestamp(epochMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String {
+        return filenameTimestampFormatter.format(Instant.ofEpochMilli(epochMillis).atZone(zoneId))
     }
 
     fun formatDayHeader(epochMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String {
         if (epochMillis <= 0L) return "Sin fecha"
         return shortDateFormatter.format(Instant.ofEpochMilli(epochMillis).atZone(zoneId))
+    }
+
+    fun formatCompactDateRange(
+        oldestMillis: Long,
+        newestMillis: Long,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): String {
+        if (oldestMillis <= 0L || newestMillis <= 0L) return "Sin fecha"
+        val oldest = Instant.ofEpochMilli(oldestMillis).atZone(zoneId)
+        val newest = Instant.ofEpochMilli(newestMillis).atZone(zoneId)
+        return when {
+            oldest.toLocalDate() == newest.toLocalDate() -> shortDateFormatter.format(newest)
+            oldest.year == newest.year && oldest.month == newest.month ->
+                "${oldest.dayOfMonth}–${shortDateFormatter.format(newest)}"
+            oldest.year == newest.year ->
+                "${compactDayMonthFormatter.format(oldest)} – ${shortDateFormatter.format(newest)}"
+            else ->
+                "${compactShortYearFormatter.format(oldest)} – ${compactShortYearFormatter.format(newest)}"
+        }
     }
 }

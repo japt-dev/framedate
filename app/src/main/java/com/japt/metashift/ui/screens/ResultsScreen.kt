@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
@@ -27,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,21 +50,30 @@ fun ResultsScreen(
     val failureCount = results.size - successCount
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Resumen del lote", fontWeight = FontWeight.SemiBold) }
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                ),
+                title = { Text("Resumen del lote", style = MaterialTheme.typography.titleLarge) }
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 6.dp) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 4.dp
+            ) {
                 Button(
                     onClick = onDone,
+                    shape = CircleShape,
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(16.dp)
+                        .heightIn(min = 54.dp)
                 ) {
-                    Text("Volver a la galería")
+                    Text("Volver a mis carpetas")
                 }
             }
         }
@@ -74,35 +87,57 @@ fun ResultsScreen(
         ) {
             item {
                 Card(
+                    shape = RoundedCornerShape(26.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (failureCount == 0) {
-                            MaterialTheme.colorScheme.tertiaryContainer
+                            MaterialTheme.colorScheme.primaryContainer
                         } else {
                             MaterialTheme.colorScheme.errorContainer
                         }
                     )
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = if (failureCount == 0) {
-                                "¡Listo! $successCount de ${results.size} actualizados"
+                    Row(
+                        modifier = Modifier.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (failureCount == 0) Icons.Default.CheckCircle else Icons.Default.Error,
+                            contentDescription = null,
+                            modifier = Modifier.size(36.dp),
+                            tint = if (failureCount == 0) {
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                "$successCount exitosos, $failureCount con error"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                                MaterialTheme.colorScheme.error
+                            }
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Ya puedes subir estos archivos a Google Photos con sus fechas y metadatos corregidos.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            Text(
+                                text = if (failureCount == 0) {
+                                    "¡Listo! $successCount de ${results.size} actualizados"
+                                } else {
+                                    "$successCount exitosos, $failureCount con error"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Ya puedes subir estos archivos a Google Photos con sus fechas corregidas.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 }
             }
 
             items(results, key = { it.item.id }) { res ->
-                Card {
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -113,7 +148,7 @@ fun ResultsScreen(
                             imageVector = if (res.success) Icons.Default.CheckCircle else Icons.Default.Error,
                             contentDescription = null,
                             tint = if (res.success) {
-                                MaterialTheme.colorScheme.tertiary
+                                MaterialTheme.colorScheme.primary
                             } else {
                                 MaterialTheme.colorScheme.error
                             },
@@ -124,7 +159,14 @@ fun ResultsScreen(
                             Text(
                                 text = res.item.displayName,
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "/${res.item.fullDisplayPath}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -132,7 +174,8 @@ fun ResultsScreen(
                                 Text(
                                     text = "Nueva fecha: ${DateCalculator.formatDisplayDate(newDate)}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                             Text(
