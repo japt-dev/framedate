@@ -1,62 +1,126 @@
-# MetaShift — Batch Media Metadata Editor (Android)
+# MetaShift
 
-App nativa de Android (Kotlin + Jetpack Compose + Material You + One UI) para editar en lote **fechas, ubicación GPS, descripción, autor/copyright y privacidad** de fotos y videos directamente desde el celular antes de subirlos a Google Photos — **sin recomprimir ni perder calidad** en `JPEG`, `PNG`, `WebP`, `MP4` y `MOV`.
+**Open-source Android batch metadata editor for photos & videos — built for Google Photos accuracy, zero quality loss, and 100% on-device privacy.**
 
----
-
-## Capturas reales (Samsung Galaxy S25 Ultra — `v1.7.0`)
-
-| Inicio (Carpetas + Filtro Revisar) | Importar carpeta / archivos | Ajustes (Material You + One UI) |
-| :---: | :---: | :---: |
-| ![Inicio](docs/screenshots/01_home.png) | ![Importar](docs/screenshots/02_import_sheet.png) | ![Ajustes](docs/screenshots/03_settings.png) |
-
-| Editor en lote + Presets | Inspector de metadatos | Resumen del lote |
-| :---: | :---: | :---: |
-| ![Editor](docs/screenshots/04_editor.png) | ![Inspector](docs/screenshots/05_inspector.png) | ![Resultados](docs/screenshots/06_results.png) |
+![Android](https://img.shields.io/badge/Android-API%2029%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.3.20-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%20You%20%2B%20One%20UI-4285F4?logo=jetpackcompose&logoColor=white)
+![Offline](https://img.shields.io/badge/Privacy-100%25%20Offline-059669)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
 ---
 
-## Características (`v1.7.0`)
+## ¿Qué problema resuelve?
 
-### Navegación y selección
-- **Estilo Files by Google + Samsung One UI:** `LargeTopAppBar` colapsable para uso a una mano, tarjetas agrupadas (`26.dp`) con fondo **AMOLED puro (`#000000`)** o gris suave y colores dinámicos **Material You**.
-- **Carpetas con rutas y rangos de fecha:** muestra la ruta real (`/DCIM/Camera`, `/Download/...`), cantidad de archivos y rango de fechas, con botón **Editar** en 1 toque para toda la carpeta.
-- **Abrir carpeta recursivo (`OpenDocumentTree`) y Selector de archivos:** recorre subcarpetas automáticamente (configurable en Ajustes).
-- **Recibir desde "Compartir" (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`):** comparte fotos o videos desde Galería, WhatsApp o Google Files directo al editor en lote.
-- **Detector de inconsistencias (`Revisar`):** filtro rápido que detecta archivos con fechas futuras, fechas inválidas o desfases entre el nombre del archivo y su fecha real.
+Cuando recibes fotos o videos de una fotógrafa, una cámara con el reloj desconfigurado, descargas de WeTransfer/Drive o archivos reenviados por WhatsApp y Telegram, sus metadatos embebidos (`DateTimeOriginal` en EXIF o `mvhd` en MP4/MOV) suelen venir **con el año, la fecha o la zona horaria mal — o directamente borrados**.
 
-### Edición en lote (0% pérdida de calidad)
-- **4 modos de fecha y hora:**
-  - **Mover (`+/-`):** años, meses, días, horas, minutos y segundos + atajos rápidos (`+1 año`, `-1 año`, etc.) y **Sincronizar con foto de referencia** (calcula automáticamente el desfase respecto a una foto de tu celular).
-  - **Fecha fija:** `DatePicker` + `TimePicker` con incremento secuencial configurable (`1 s`, `5 s`, `10 s`, `1 min`).
-  - **Del nombre:** extrae fechas de nombres de WhatsApp (`IMG-20251218-WA0001.jpg`), Pixel (`PXL_YYYYMMDD_HHMMSSmmm`), Samsung (`YYYYMMDD_HHMMSS`) e ISO (`YYYY-MM-DD`).
-  - **Sin cambio:** útil cuando solo deseas editar GPS, descripción o limpiar privacidad.
-- **Presets rápidos:** 4 incluidos (`+1 año`, `-1 año`, `Fecha del nombre`, `Limpiar privacidad`) + creación y borrado de presets personalizados.
-- **Ubicación GPS:** busca lugares por nombre (`Geocoder` nativo), pega coordenadas o enlaces de Google Maps, usa tu ubicación actual o borra GPS en lote.
-- **Descripción, Autor y Copyright:** edita `ImageDescription` / `UserComment`, `Artist` y `Copyright` en batch, más **Inspector completo de metadatos** por archivo.
-- **Limpiador de privacidad en batch:** elimina modelo de cámara, lente, números de serie, software, autor y GPS conservando la fecha elegida.
-- **Historial y Deshacer último lote (Undo):** guarda automáticamente las fechas, GPS y descripciones originales antes de sobrescribir para revertir en 1 toque.
+Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos metadatos internos y termina mezclando tus recuerdos en el año equivocado.
 
-### Compatibilidad con Google Photos
-- **JPEG / PNG / WebP:** modifica solo los tags EXIF (`DateTimeOriginal`, `DateTimeDigitized`, `DateTime`, `OffsetTime*`, GPS, descripción, autor) + `MediaStore.DATE_TAKEN` sin recomprimir píxeles.
-- **HEIC / HEIF:** conversión opcional a JPEG (calidad configurable `90% / 95% / 100%`) preservando tags de cámara y aplicando la nueva fecha/metadatos sin borrar el original.
-- **MP4 / MOV:** editor binario ISO BMFF puro en Kotlin (`Mp4MetadataEditor`) que actualiza `mvhd`, `tkhd` y `mdhd` in-place y soporta GPS (`©xyz` ISO 6709) y descripción (`©nam`/`©cmt`) con ajuste automático de offsets `stco`/`co64` sin re-encodar el video.
+**MetaShift** corrige fechas, ubicación GPS, descripción, autor/copyright y privacidad de **carpetas enteras o lotes de archivos en segundos directamente desde tu celular**, antes de subirlos a la nube.
 
 ---
 
-## Compilación y pruebas
+## Beneficios clave
+
+| Beneficio | Por qué importa |
+| :--- | :--- |
+| **0% pérdida de calidad** | En `JPEG`, `PNG`, `WebP`, `MP4` y `MOV` solo se editan las cabeceras de metadatos. **Nunca recomprime píxeles ni re-encoda video.** |
+| **Ultra ligero (~4.4 MB `.aab`)** | Incluye un **editor binario ISO BMFF puro en Kotlin** para videos `MP4`/`MOV` — sin incrustar binarios pesados de FFmpeg (+50 MB). |
+| **100% Offline y Privado** | Cero servidores, cero anuncios, cero telemetría, cero cuentas. Tus fotos y videos jamás salen de tu teléfono. |
+| **Compatibilidad real con Google Photos** | Escribe `DateTimeOriginal`, `DateTimeDigitized`, `DateTime`, `OffsetTime*` (zona horaria), GPS UTC, `mvhd`/`tkhd`/`mdhd` y `MediaStore.DATE_TAKEN`. |
+| **Seguro y reversible** | Permite **guardar copias** sin tocar originales o **sobrescribir in-place** con **Deshacer último lote (Undo)** automático en 1 toque. |
+| **UX nativa Material You + One UI** | Navegación limpia tipo *Files by Google*, fondo negro AMOLED puro, colores dinámicos del sistema y controles ergonómicos a una mano. |
+
+---
+
+## Capturas reales (`dev.japt.metashift`)
+
+| Editor en lote + Presets rápidos | Inspector completo de metadatos |
+| :---: | :---: |
+| ![Editor en lote](docs/screenshots/04_editor.png) | ![Inspector de metadatos](docs/screenshots/05_inspector.png) |
+
+| Resumen del lote (Fotos + Videos) | Ajustes (Material You + One UI) |
+| :---: | :---: |
+| ![Resumen del lote](docs/screenshots/06_results.png) | ![Ajustes](docs/screenshots/03_settings.png) |
+
+---
+
+## Funcionalidades principales
+
+### 1. Edición inteligente de fechas y horas
+- **Desplazar (`Mover`):** suma o resta años, meses, días, horas, minutos y segundos (con atajos rápidos como `+1 año`, `-1 año`, `+1 mes`, `+1 día`) preservando el orden y la diferencia exacta entre cada foto.
+- **Sincronizar con foto de referencia:** elige una foto de tu propio celular tomada en el mismo evento y MetaShift calcula automáticamente el desfase exacto (`delta`) para todo el lote de otra cámara.
+- **Fecha fija secuencial:** asigna una fecha/hora base con incremento configurable (`1 s`, `5 s`, `10 s`, `1 min`) por archivo para mantener el orden en Google Photos.
+- **Extraer fecha del nombre:** restaura fechas perdidas de WhatsApp (`IMG-20251218-WA0001.jpg`), Google Pixel (`PXL_YYYYMMDD_HHMMSSmmm`), Samsung (`YYYYMMDD_HHMMSS`) y nombres ISO (`YYYY-MM-DD`).
+
+### 2. GPS, Autor, Descripción y Privacidad
+- **Ubicación GPS:** busca lugares por nombre (`Geocoder` nativo, sin API keys), pega coordenadas o links de Google Maps, usa tu ubicación aproximada actual o elimina el GPS en lote.
+- **Descripción, Autor y Copyright:** edita `ImageDescription` / `UserComment`, `Artist` y `Copyright` en batch.
+- **Inspector de metadatos:** visualiza cámara, lente, exposición, resolución, GPS, autor, copyright y ruta real de cada archivo antes de editar.
+- **Limpiador de privacidad en batch:** borra modelo de cámara, lente, números de serie, software, autor y GPS antes de compartir fotos públicamente (conservando la fecha si lo deseas).
+
+### 3. Navegación, Flujo Pro y Seguridad
+- **Carpetas y Archivos con rutas reales:** navega por carpetas (`/DCIM/Camera`, `/Download/...`) con rango de fechas visible y botón **Editar** en 1 toque, o abre cualquier carpeta del sistema de forma **recursiva** (`OpenDocumentTree`).
+- **Compartir → MetaShift (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`):** selecciona fotos/videos desde Galería, WhatsApp o Google Files y compártelos directo al editor.
+- **Detector de inconsistencias (`Revisar`):** filtro automático que identifica archivos con fechas futuras, fechas inválidas o desfases entre el nombre y su fecha real.
+- **Presets rápidos personalizados:** guarda y reutiliza tus configuraciones frecuentes.
+- **Deshacer último lote (Undo):** snapshot local de fecha, GPS y descripción originales antes de sobrescribir.
+- **Ajustes avanzados:** tema (`Sistema`/`Claro`/`Oscuro`), Material You, negro AMOLED, carpeta y prefijo de copias, renombrado automático `IMG_yyyyMMdd_HHmmss`, calidad JPEG para HEIC (`90%`/`95%`/`100%`), formato 12h/24h y orden de carpetas.
+
+---
+
+## Formatos soportados
+
+| Formato | Fechas embebidas | GPS | Descripción / Autor | Pérdida de calidad |
+| :--- | :---: | :---: | :---: | :--- |
+| **JPEG (`.jpg`, `.jpeg`)** | EXIF (`DateTimeOriginal` + `OffsetTime`) | Sí | Sí (`Artist`, `Copyright`, `ImageDescription`) | **0% (sin recompresión)** |
+| **PNG (`.png`)** | EXIF (`eXIf` chunk) | Sí | Sí | **0% (sin recompresión)** |
+| **WebP (`.webp`)** | EXIF | Sí | Sí | **0% (sin recompresión)** |
+| **MP4 / MOV (`.mp4`, `.mov`)** | ISO BMFF (`mvhd`, `tkhd`, `mdhd`) | Sí (`udta/©xyz` ISO 6709) | Sí (`©nam` / `©cmt`) | **0% (sin re-encodar)** |
+| **HEIC / HEIF (`.heic`)** | MediaStore o conversión opcional a JPEG (90–100%) | Sí (en copia JPEG) | Sí (en copia JPEG) | Original intacto (crea copia JPEG opcional) |
+
+---
+
+## Arquitectura técnica
+
+- **Lenguaje & UI:** Kotlin `2.3.20`, Jetpack Compose (BOM `2026.03.01`), Material 3 (`dynamicColor` + One UI surfaces), MVVM con `StateFlow`.
+- **Motores de metadatos:**
+  - `ImageMetadataEditor`: basado en `androidx.exifinterface:exifinterface:1.4.1`.
+  - `Mp4MetadataEditor`: parser/editor binario ISO BMFF puro en Kotlin (soporta `mvhd`/`tkhd`/`mdhd` v0 de 32 bits y v1 de 64 bits, escritura de `udta/©xyz` y `udta/meta/ilst`, y ajuste automático de chunk offsets `stco`/`co64` cuando `moov` precede a `mdat`).
+  - `MediaRepository`: integración nativa con Android Scoped Storage (`MediaStore.createWriteRequest`, `ACCESS_MEDIA_LOCATION`, `READ_MEDIA_VISUAL_USER_SELECTED` y SAF `DocumentsContract`).
+
+---
+
+## Compilación y pruebas locales
+
+### Requisitos
+- JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`)
+- Android SDK (Platform 35, Build Tools 36+)
+
+### Comandos
 
 ```bash
 # Ejecutar los 25 unit tests JVM y compilar el APK debug
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew \
-  -I gradle/no-cleanup.init.gradle.kts \
-  testDebugUnitTest assembleDebug --no-daemon
-```
+./gradlew -I gradle/no-cleanup.init.gradle.kts testDebugUnitTest assembleDebug --no-daemon
 
-El APK generado queda en `app/build/outputs/apk/debug/app-debug.apk`.
+# Compilar Android App Bundle (.aab) de Release minificado con R8
+./gradlew -I gradle/no-cleanup.init.gradle.kts bundleRelease --no-daemon
 
-### Instalación por ADB
-
-```bash
+# Instalar en dispositivo conectado por ADB
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Para firmar un release propio, copia `keystore.properties.example` a `keystore.properties` (ignorado en Git) y configura tu `upload-keystore.jks`.
+
+---
+
+## Privacidad y Contribución
+
+- **Política de privacidad:** consulta [docs/privacy-policy.md](docs/privacy-policy.md) (100% procesamiento local, cero recolección de datos).
+- **Contribuir:** lee [CONTRIBUTING.md](CONTRIBUTING.md) — Pull Requests, issues y mejoras son bienvenidos.
+
+## Licencia
+
+Distribuido bajo licencia **MIT**. Consulta [LICENSE](LICENSE) para más detalles.
+
+Hecho por **JAPT** ([japt.dev](https://japt.dev)).
