@@ -1,11 +1,14 @@
 # Active Context — MetaShift
 
 ## Estado Actual
-- **MetaShift v1.7.0** (`versionCode = 8`) — **Roadmap completo implementado, probado y verificado** en el **Samsung Galaxy S25 Ultra** (`adb-R5CXC2CTL4L-TkKcPP._adb-tls-connect._tcp`), etiquetado en Git como **`v1.7.0`**.
-- Resumen de calidad:
-  - **25/25 unit tests JVM PASS** (`DateCalculatorTest`, `CoordinateParserTest`, `Mp4MetadataEditorTest`, `FilenameDateParserTest`, `PresetSerializerTest`, `UndoSnapshotSerializerTest`, `MetadataHealthAnalyzerTest`).
-  - **0 warnings** de compilación.
-  - **COLD start 508 ms**, **0 errores** en `logcat`, filtro `Revisar` verificado en UI real.
+- **MetaShift `v2.0.0-rc1`** (`dev.japt.metashift`, `versionCode = 9`) lista para Google Play Store, compilada con R8 (`app-release.aab` = **4.4 MB**), `lintVitalRelease` PASS, **25/25 unit tests PASS**, e instalada/verificada en el **Samsung Galaxy S25 Ultra** (`0 errores` en `logcat`), etiquetada como **`v2.0.0-rc1`**.
+- Preparado para Play Store:
+  - Package / `applicationId` migrado a **`dev.japt.metashift`** (`japt.dev`).
+  - R8 + `isShrinkResources = true` + reglas ProGuard seguras (`app/proguard-rules.pro`) + firma externa vía `keystore.properties` (`keystore.properties.example`).
+  - `AndroidManifest.xml` limpio (sin `requestLegacyExternalStorage` ni `ACCESS_FINE_LOCATION`).
+  - Soporte de acceso parcial Android 14+ (`READ_MEDIA_VISUAL_USER_SELECTED`), chequeo de espacio en `cacheDir` para videos grandes, icono `<monochrome>`, `strings.xml` (EN/ES), sección *Acerca de* y `docs/privacy-policy.md`.
 
-## Próximos Pasos Opcionales
-- Firma de APK `release` con keystore propio si se desea distribuir fuera del dispositivo personal.
+## Siguiente Paso (cuando termines los diseños)
+1. Reemplazar `ic_launcher_foreground.xml` / `ic_launcher_background.xml` (y `<monochrome>`) con tus diseños finales.
+2. Publicar `docs/privacy-policy.md` en `https://japt.dev/metashift/privacy`.
+3. Generar `upload-keystore.jks`, crear `keystore.properties` (ignorado en Git) y ejecutar `./gradlew -I gradle/no-cleanup.init.gradle.kts bundleRelease --no-daemon` para subir el `.aab` firmado a Play Console.

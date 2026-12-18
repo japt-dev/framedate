@@ -16,5 +16,6 @@
 *.class
 *.jks
 *.keystore
+keystore.properties
 *.log
 .env

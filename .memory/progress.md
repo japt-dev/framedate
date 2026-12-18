@@ -1,21 +1,10 @@
 # Progress — MetaShift
 
-## v1.0.0 — Base (Etiquetado)
-- [x] Motores EXIF + MP4 ISO BMFF + MediaStore/SAF + tests unitarios + E2E binario en S25 Ultra.
+## v1.0.0 – v1.7.0 (Completados y etiquetados)
+- [x] Motores EXIF + MP4 ISO BMFF, Material You + One UI AMOLED, Ajustes persistentes, FilenameDateParser, Share intents, Privacidad, Undo, Presets, Reference Photo Sync, Inspector + Artist/Copyright, GPS Geocoder, Health Analyzer (`Revisar`), SAF recursivo, README con 6 capturas reales.
 
-## v1.3.0 / v1.3.1 — Material You + One UI + Ajustes (Etiquetado)
-- [x] Fusión Material You + One UI AMOLED, pantalla de Ajustes persistente, auditoría visual completa de las 7 pantallas.
-
-## v1.4.0 — Flujo rápido + Privacidad (Etiquetado)
-- [x] `FilenameDateParser`, `ACTION_SEND`/`ACTION_SEND_MULTIPLE`, limpiador de privacidad en batch.
-
-## v1.5.0 — Historial / Deshacer (Undo) + Presets (Etiquetado)
-- [x] `BatchPreset` + `PresetRepository`, `BatchUndoSnapshot` + `UndoHistoryRepository` + restauración completa.
-
-## v1.6.0 + v1.7.0 — Flujo Pro + Organización Inteligente (Etiquetado como `v1.7.0`)
-- [x] Sincronizar con foto de referencia (`DateCalculator.computeDeltaBetween`).
-- [x] Inspector completo de metadatos (ModalBottomSheet) + edición en batch de `Artist` y `Copyright`.
-- [x] Búsqueda de lugar por nombre en GPS usando `Geocoder` nativo.
-- [x] Detector de inconsistencias (`MetadataHealthAnalyzer` + filtro `Revisar` en Inicio + `MetadataHealthAnalyzerTest`).
-- [x] Modo recursivo opcional en "Abrir carpeta" (`OpenDocumentTree` hasta profundidad 5, configurable en Ajustes).
-- [x] 25/25 unit tests PASS, 0 warnings, verificado en Galaxy S25 Ultra (`508 ms` cold start, 0 errores `logcat`), etiquetado como `v1.7.0`.
+## v2.0.0-rc1 — Play Store Readiness (Etiquetado)
+- [x] Migración completa de package y `applicationId` a **`dev.japt.metashift`**.
+- [x] R8 + `isShrinkResources = true` + ProGuard + firma externa (`keystore.properties.example`) + `bundleRelease` (**4.4 MB `.aab`**) + `lintVitalRelease` PASS.
+- [x] Manifest limpio, soporte Android 14+ acceso parcial, chequeo de espacio en caché, icono `<monochrome>`, `strings.xml` (EN/ES), sección *Acerca de* y `docs/privacy-policy.md`.
+- [x] Verificado en Galaxy S25 Ultra (`0 errores` en `logcat`, 25/25 unit tests PASS) y etiquetado como **`v2.0.0-rc1`**.

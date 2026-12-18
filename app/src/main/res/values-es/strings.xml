@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">MetaShift</string>
+    <string name="about_title">Acerca de MetaShift</string>
+    <string name="about_offline_badge">100% offline · Sin recolección de datos</string>
+    <string name="about_privacy_policy">Política de privacidad</string>
+    <string name="about_privacy_subtitle">Abrir japt.dev/metashift/privacy</string>
+    <string name="partial_access_notice">Acceso parcial a fotos seleccionadas</string>
+    <string name="partial_access_manage">Gestionar</string>
+</resources>
