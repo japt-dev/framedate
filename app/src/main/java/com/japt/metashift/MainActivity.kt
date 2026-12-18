@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
@@ -25,7 +26,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -41,19 +44,68 @@ import com.japt.metashift.ui.screens.SettingsScreen
 import com.japt.metashift.ui.theme.MetaShiftTheme
 
 class MainActivity : ComponentActivity() {
+
+    private var pendingSharedUris by mutableStateOf<List<Uri>>(emptyList())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleIncomingShareIntent(intent)
         enableEdgeToEdge()
         setContent {
-            MetaShiftRoot()
+            MetaShiftRoot(
+                sharedUris = pendingSharedUris,
+                onSharedUrisConsumed = { pendingSharedUris = emptyList() }
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingShareIntent(intent)
+    }
+
+    private fun handleIncomingShareIntent(intent: Intent?) {
+        if (intent == null) return
+        val extracted = when (intent.action) {
+            Intent.ACTION_SEND -> {
+                val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                listOfNotNull(uri)
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+                }
+            }
+            else -> emptyList()
+        }
+        if (extracted.isNotEmpty()) {
+            pendingSharedUris = extracted
         }
     }
 }
 
 @Composable
 private fun MetaShiftRoot(
+    sharedUris: List<Uri>,
+    onSharedUrisConsumed: () -> Unit,
     viewModel: MetaShiftViewModel = viewModel()
 ) {
+    LaunchedEffect(sharedUris) {
+        if (sharedUris.isNotEmpty()) {
+            viewModel.importSafUris(sharedUris)
+            onSharedUrisConsumed()
+        }
+    }
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val settings = uiState.settings
     val darkTheme = when (settings.themeMode) {

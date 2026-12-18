@@ -331,7 +331,8 @@ class MediaRepository(private val context: Context) {
             val targetDate = DateCalculator.computeTargetDate(
                 originalMillis = item.effectiveDateMillis,
                 indexInBatch = index,
-                config = config
+                config = config,
+                displayName = item.displayName
             )
             val result = processSingleItem(item, targetDate, config)
             results.add(result)
@@ -365,7 +366,8 @@ class MediaRepository(private val context: Context) {
                             longitude = config.longitude,
                             editDescription = config.editDescription,
                             description = config.description,
-                            jpegQuality = config.heicJpegQuality
+                            jpegQuality = config.heicJpegQuality,
+                            stripPrivacyMetadata = config.stripPrivacyMetadata
                         )
                         val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
                         val newName = buildCopyDisplayName(
@@ -412,20 +414,26 @@ class MediaRepository(private val context: Context) {
                         latitude = config.latitude,
                         longitude = config.longitude,
                         editDescription = config.editDescription,
-                        description = config.description
+                        description = config.description,
+                        stripPrivacyMetadata = config.stripPrivacyMetadata
                     )
                     persistModifiedFile(item, tempIn, targetDateMillis, config)
                 }
 
                 item.kind == MediaKind.VIDEO && (item.format == MediaFormat.MP4 || item.format == MediaFormat.MOV) -> {
+                    val effectiveGpsMode = if (config.stripPrivacyMetadata && config.gpsMode == com.japt.metashift.domain.model.GpsEditMode.UNCHANGED) {
+                        com.japt.metashift.domain.model.GpsEditMode.CLEAR
+                    } else {
+                        config.gpsMode
+                    }
                     Mp4MetadataEditor.writeMetadata(
                         file = tempIn,
                         newEpochMillis = targetDateMillis,
-                        gpsMode = config.gpsMode,
+                        gpsMode = effectiveGpsMode,
                         latitude = config.latitude,
                         longitude = config.longitude,
-                        editDescription = config.editDescription,
-                        description = config.description
+                        editDescription = config.editDescription || config.stripPrivacyMetadata,
+                        description = if (config.editDescription) config.description else ""
                     )
                     persistModifiedFile(item, tempIn, targetDateMillis, config)
                 }

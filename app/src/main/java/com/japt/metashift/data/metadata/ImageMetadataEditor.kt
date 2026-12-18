@@ -58,6 +58,30 @@ object ImageMetadataEditor {
         }.getOrElse { ImageMetadata() }
     }
 
+    private val privacySensitiveTags = listOf(
+        ExifInterface.TAG_MAKE,
+        ExifInterface.TAG_MODEL,
+        ExifInterface.TAG_LENS_MAKE,
+        ExifInterface.TAG_LENS_MODEL,
+        ExifInterface.TAG_LENS_SERIAL_NUMBER,
+        ExifInterface.TAG_BODY_SERIAL_NUMBER,
+        ExifInterface.TAG_CAMERA_OWNER_NAME,
+        ExifInterface.TAG_SOFTWARE,
+        ExifInterface.TAG_ARTIST,
+        ExifInterface.TAG_COPYRIGHT,
+        ExifInterface.TAG_MAKER_NOTE,
+        ExifInterface.TAG_DEVICE_SETTING_DESCRIPTION,
+        ExifInterface.TAG_GPS_LATITUDE,
+        ExifInterface.TAG_GPS_LATITUDE_REF,
+        ExifInterface.TAG_GPS_LONGITUDE,
+        ExifInterface.TAG_GPS_LONGITUDE_REF,
+        ExifInterface.TAG_GPS_ALTITUDE,
+        ExifInterface.TAG_GPS_ALTITUDE_REF,
+        ExifInterface.TAG_GPS_DATESTAMP,
+        ExifInterface.TAG_GPS_TIMESTAMP,
+        ExifInterface.TAG_GPS_PROCESSING_METHOD
+    )
+
     fun writeMetadata(
         file: File,
         newEpochMillis: Long?,
@@ -66,7 +90,8 @@ object ImageMetadataEditor {
         latitude: Double?,
         longitude: Double?,
         editDescription: Boolean,
-        description: String?
+        description: String?,
+        stripPrivacyMetadata: Boolean = false
     ) {
         val exif = ExifInterface(file.absolutePath)
         applyExifAttributes(
@@ -77,7 +102,8 @@ object ImageMetadataEditor {
             latitude = latitude,
             longitude = longitude,
             editDescription = editDescription,
-            description = description
+            description = description,
+            stripPrivacyMetadata = stripPrivacyMetadata
         )
         exif.saveAttributes()
         if (newEpochMillis != null) {
@@ -99,7 +125,8 @@ object ImageMetadataEditor {
         longitude: Double?,
         editDescription: Boolean,
         description: String?,
-        jpegQuality: Int = 95
+        jpegQuality: Int = 95,
+        stripPrivacyMetadata: Boolean = false
     ) {
         val sourceExif = runCatching { ExifInterface(sourceHeicFile.absolutePath) }.getOrNull()
         val bitmap = BitmapFactory.decodeFile(sourceHeicFile.absolutePath)
@@ -115,7 +142,7 @@ object ImageMetadataEditor {
         }
 
         val targetExif = ExifInterface(targetJpegFile.absolutePath)
-        if (sourceExif != null) {
+        if (sourceExif != null && !stripPrivacyMetadata) {
             for (tag in preservedCameraTags) {
                 sourceExif.getAttribute(tag)?.let { targetExif.setAttribute(tag, it) }
             }
@@ -127,6 +154,11 @@ object ImageMetadataEditor {
                     targetExif.setAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION, it)
                 }
             }
+        } else if (sourceExif != null) {
+            // Preserve orientation only when stripping privacy metadata
+            sourceExif.getAttribute(ExifInterface.TAG_ORIENTATION)?.let {
+                targetExif.setAttribute(ExifInterface.TAG_ORIENTATION, it)
+            }
         }
 
         applyExifAttributes(
@@ -137,7 +169,8 @@ object ImageMetadataEditor {
             latitude = latitude,
             longitude = longitude,
             editDescription = editDescription,
-            description = description
+            description = description,
+            stripPrivacyMetadata = stripPrivacyMetadata
         )
         targetExif.saveAttributes()
         if (newEpochMillis != null) {
@@ -153,8 +186,15 @@ object ImageMetadataEditor {
         latitude: Double?,
         longitude: Double?,
         editDescription: Boolean,
-        description: String?
+        description: String?,
+        stripPrivacyMetadata: Boolean = false
     ) {
+        if (stripPrivacyMetadata) {
+            for (tag in privacySensitiveTags) {
+                exif.setAttribute(tag, null)
+            }
+        }
+
         if (newEpochMillis != null) {
             val formatted = DateCalculator.formatExifDateTime(newEpochMillis, zoneId)
             val offset = DateCalculator.formatExifOffset(newEpochMillis, zoneId)

@@ -77,4 +77,18 @@ class DateCalculatorTest {
         val third = DateCalculator.computeTargetDate(0L, 2, config)!!
         assertEquals("20261218_143010", DateCalculator.formatFilenameTimestamp(third, mexicoZone))
     }
+
+    @Test
+    fun fromFilenameModeExtractsAndIncrementsDateOnlyFiles() {
+        val config = BatchEditConfig(
+            dateMode = DateEditMode.FROM_FILENAME,
+            incrementSecondsPerItem = true,
+            incrementStepSeconds = 5,
+            zoneId = mexicoZone
+        )
+        val first = DateCalculator.computeTargetDate(0L, 0, config, "IMG-20251218-WA0001.jpg")!!
+        val second = DateCalculator.computeTargetDate(0L, 1, config, "IMG-20251218-WA0002.jpg")!!
+        assertEquals("2025:12:18 12:00:00", DateCalculator.formatExifDateTime(first, mexicoZone))
+        assertEquals("2025:12:18 12:00:05", DateCalculator.formatExifDateTime(second, mexicoZone))
+    }
 }

@@ -37,7 +37,8 @@ object DateCalculator {
     fun computeTargetDate(
         originalMillis: Long,
         indexInBatch: Int,
-        config: BatchEditConfig
+        config: BatchEditConfig,
+        displayName: String = ""
     ): Long? {
         return when (config.dateMode) {
             DateEditMode.NONE -> null
@@ -53,6 +54,14 @@ object DateCalculator {
                     base
                 }
                 adjusted.toInstant().toEpochMilli()
+            }
+            DateEditMode.FROM_FILENAME -> {
+                val parsed = FilenameDateParser.parse(displayName, config.zoneId) ?: return null
+                if (!parsed.hasExplicitTime && config.incrementSecondsPerItem) {
+                    parsed.epochMillis + (indexInBatch.toLong() * config.incrementStepSeconds.toLong() * 1000L)
+                } else {
+                    parsed.epochMillis
+                }
             }
         }
     }

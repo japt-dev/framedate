@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -81,6 +82,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.japt.metashift.domain.DateCalculator
+import com.japt.metashift.domain.FilenameDateParser
 import com.japt.metashift.domain.model.BatchEditConfig
 import com.japt.metashift.domain.model.DateEditMode
 import com.japt.metashift.domain.model.DateShiftDelta
@@ -120,20 +122,27 @@ fun BatchEditorScreen(
     var pasteInput by remember { mutableStateOf("") }
     var gpsExpanded by remember { mutableStateOf(config.gpsMode != GpsEditMode.UNCHANGED) }
     var descExpanded by remember { mutableStateOf(config.editDescription) }
+    var privacyExpanded by remember { mutableStateOf(config.stripPrivacyMetadata) }
     var saveExpanded by remember { mutableStateOf(hasHeic) }
+
+    val filenameMatchCount = remember(items, config.zoneId) {
+        items.count { FilenameDateParser.parse(it.displayName, config.zoneId) != null }
+    }
 
     val firstItem = items.firstOrNull()
     val firstTargetDate = firstItem?.let {
-        DateCalculator.computeTargetDate(it.effectiveDateMillis, 0, config)
+        DateCalculator.computeTargetDate(it.effectiveDateMillis, 0, config, it.displayName)
     }
 
     val ctaLabel = remember(config, items.size) {
+        val countLabel = if (items.size == 1) "1 archivo" else "${items.size} archivos"
         val actionSummary = when (config.dateMode) {
             DateEditMode.SHIFT -> formatShiftBadge(config.shiftDelta).ifBlank { "cambios" }
             DateEditMode.FIXED -> "fecha fija"
-            DateEditMode.NONE -> "cambios"
+            DateEditMode.FROM_FILENAME -> "del nombre"
+            DateEditMode.NONE -> if (config.stripPrivacyMetadata) "limpieza" else "cambios"
         }
-        "Aplicar $actionSummary a ${items.size} archivo(s)"
+        "Aplicar $actionSummary a $countLabel"
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -354,7 +363,8 @@ fun BatchEditorScreen(
                                 val targetDate = DateCalculator.computeTargetDate(
                                     originalMillis = item.effectiveDateMillis,
                                     indexInBatch = idx,
-                                    config = config
+                                    config = config,
+                                    displayName = item.displayName
                                 )
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
@@ -410,9 +420,10 @@ fun BatchEditorScreen(
             ) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     val modes = listOf(
-                        DateEditMode.SHIFT to "Desplazar",
-                        DateEditMode.FIXED to "Fecha fija",
-                        DateEditMode.NONE to "Sin cambio"
+                        DateEditMode.SHIFT to "Mover",
+                        DateEditMode.FIXED to "Fija",
+                        DateEditMode.FROM_FILENAME to "Nombre",
+                        DateEditMode.NONE to "No"
                     )
                     modes.forEachIndexed { index, (mode, label) ->
                         SegmentedButton(
@@ -421,7 +432,12 @@ fun BatchEditorScreen(
                             shape = SegmentedButtonDefaults.itemShape(index, modes.size),
                             icon = {}
                         ) {
-                            Text(label, maxLines = 1, softWrap = false)
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
@@ -530,6 +546,25 @@ fun BatchEditorScreen(
                                 onCheckedChange = { checked ->
                                     onUpdateConfig { it.copy(incrementSecondsPerItem = checked) }
                                 }
+                            )
+                        }
+                    }
+
+                    DateEditMode.FROM_FILENAME -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Detectados $filenameMatchCount de ${items.size} archivos con fecha en su nombre (WhatsApp, Pixel, Samsung, ISO).",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (filenameMatchCount > 0) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
+                            )
+                            Text(
+                                text = "Si un archivo solo tiene fecha sin hora (ej. IMG-20251218-WA0001.jpg), se asigna mediodía con incremento secuencial.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -692,7 +727,41 @@ fun BatchEditorScreen(
                 }
             }
 
-            // 5. Save Options (Collapsible)
+            // 5. Privacy Metadata Stripper (Collapsible)
+            CollapsibleSectionCard(
+                title = "Privacidad (Limpiar metadatos)",
+                subtitle = if (config.stripPrivacyMetadata) {
+                    "Activo · Borrará GPS, cámara, lente y software"
+                } else {
+                    "Opcional · Conservar metadatos de cámara"
+                },
+                icon = Icons.Default.Security,
+                expanded = privacyExpanded,
+                onToggle = { privacyExpanded = !privacyExpanded }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Limpiar datos sensibles al guardar", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = "Elimina modelo de cámara, lente, número de serie, software, autor y GPS (conserva la fecha que elijas arriba).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = config.stripPrivacyMetadata,
+                        onCheckedChange = { enabled ->
+                            onUpdateConfig { it.copy(stripPrivacyMetadata = enabled) }
+                        }
+                    )
+                }
+            }
+
+            // 6. Save Options (Collapsible)
             CollapsibleSectionCard(
                 title = "Opciones de guardado",
                 subtitle = if (config.overwriteOriginals) "Sobrescribir originales" else "Guardar copias en MetaShift",

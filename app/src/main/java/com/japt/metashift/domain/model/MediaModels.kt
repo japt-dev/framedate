@@ -68,7 +68,8 @@ data class MediaItem(
 enum class DateEditMode {
     NONE,
     SHIFT,
-    FIXED
+    FIXED,
+    FROM_FILENAME
 }
 
 data class DateShiftDelta(
@@ -106,14 +107,17 @@ data class BatchEditConfig(
     val heicJpegQuality: Int = 95,
     val copyFolderName: String = "MetaShift",
     val copyFilePrefix: String = "fixed_",
-    val renameCopiesByDate: Boolean = false
+    val renameCopiesByDate: Boolean = false,
+    val stripPrivacyMetadata: Boolean = false
 ) {
     val hasAnyChange: Boolean
         get() = (dateMode == DateEditMode.SHIFT && !shiftDelta.isZero) ||
             dateMode == DateEditMode.FIXED ||
+            dateMode == DateEditMode.FROM_FILENAME ||
             gpsMode == GpsEditMode.CLEAR ||
             (gpsMode == GpsEditMode.SET && latitude != null && longitude != null) ||
-            editDescription
+            editDescription ||
+            stripPrivacyMetadata
 }
 
 data class BatchItemResult(
