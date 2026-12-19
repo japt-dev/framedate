@@ -3,10 +3,41 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- FrameDate Foreground — JAPT Swiss Industrial Precision -->
+    <!-- Viewfinder Frame (4 precision corner brackets) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,28c-14.36,0 -26,11.64 -26,26s11.64,26 26,26 26,-11.64 26,-26 -11.64,-26 -26,-26zM54,74c-11.03,0 -20,-8.97 -20,-20s8.97,-20 20,-20 20,8.97 20,20 -8.97,20 -20,20z" />
+        android:pathData="M34.25,45.75 L34.25,34.25 L45.75,34.25"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
     <path
-        android:fillColor="#93C5FD"
-        android:pathData="M56,40h-5v16l13.2,7.9 2.5,-4.1 -10.7,-6.4z" />
+        android:pathData="M62.25,34.25 L73.75,34.25 L73.75,45.75"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M73.75,62.25 L73.75,73.75 L62.25,73.75"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M45.75,73.75 L34.25,73.75 L34.25,62.25"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <!-- Precision Timestamp / Chronometer Axis (12h & 3h) -->
+    <path
+        android:pathData="M54,40 L54,54 L66.5,54"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <!-- Surgical Crimson Red Focus / Registration Diamond Core -->
+    <path
+        android:pathData="M54,48.8 L59.2,54 L54,59.2 L48.8,54 Z"
+        android:fillColor="#DC2626" />
 </vector>

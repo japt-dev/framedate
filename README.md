@@ -1,5 +1,7 @@
 # FrameDate
 
+![FrameDate Feature Graphic](docs/assets/feature-graphic.png)
+
 **Open-source Android batch metadata editor for photos & videos — built for Google Photos accuracy, zero quality loss, and 100% on-device privacy.**
 
 ![Android](https://img.shields.io/badge/Android-API%2029%2B-3DDC84?logo=android&logoColor=white)

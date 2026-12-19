@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- FrameDate Monochrome — Android 13+ Themed Icon -->
+    <path
+        android:pathData="M34.25,45.75 L34.25,34.25 L45.75,34.25"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M62.25,34.25 L73.75,34.25 L73.75,45.75"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M73.75,62.25 L73.75,73.75 L62.25,73.75"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M45.75,73.75 L34.25,73.75 L34.25,62.25"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <!-- Precision Timestamp Axis with clean separation collar around focus core -->
+    <path
+        android:pathData="M54,40 L54,47.4"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <path
+        android:pathData="M60.6,54 L66.5,54"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter" />
+    <!-- Central Focus Diamond -->
+    <path
+        android:pathData="M54,48.8 L59.2,54 L54,59.2 L48.8,54 Z"
+        android:fillColor="#FFFFFF" />
+</vector>
