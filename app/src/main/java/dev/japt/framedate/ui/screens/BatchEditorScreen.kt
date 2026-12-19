@@ -126,6 +126,7 @@ fun BatchEditorScreen(
     onSearchPlace: (String) -> Unit,
     onSyncWithReferencePhoto: () -> Unit,
     onUseCurrentLocation: () -> Unit,
+    onInspectItem: (MediaItem) -> Unit,
     onApplyBatch: () -> Unit
 ) {
     val config = uiState.config
@@ -473,7 +474,7 @@ fun BatchEditorScreen(
                                     displayName = item.displayName
                                 )
                                 Surface(
-                                    onClick = { inspectedItem = item },
+                                    onClick = { onInspectItem(item) },
                                     shape = RoundedCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
                                 ) {

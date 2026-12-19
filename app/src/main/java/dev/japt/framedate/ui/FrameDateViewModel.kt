@@ -38,6 +38,7 @@ enum class AppScreen {
     ONBOARDING,
     GALLERY,
     EDITOR,
+    INSPECTOR,
     RESULTS,
     SETTINGS
 }
@@ -84,6 +85,9 @@ data class FrameDateUiState(
     val openedFolderPath: String? = null,
     val selectedIds: Set<Long> = emptySet(),
     val editorItems: List<MediaItem> = emptyList(),
+    val inspectedItem: MediaItem? = null,
+    val isLoadingInspector: Boolean = false,
+    val inspectorReturnScreen: AppScreen = AppScreen.GALLERY,
     val config: BatchEditConfig = BatchEditConfig(),
     val progress: BatchProgress? = null,
     val results: List<BatchItemResult> = emptyList(),
@@ -272,6 +276,40 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun openSettings() {
         _uiState.update { it.copy(screen = AppScreen.SETTINGS) }
+    }
+
+    fun openInspector(item: MediaItem) {
+        val returnTo = _uiState.value.screen.takeIf { it == AppScreen.GALLERY || it == AppScreen.EDITOR }
+            ?: AppScreen.GALLERY
+        _uiState.update {
+            it.copy(
+                screen = AppScreen.INSPECTOR,
+                inspectedItem = item,
+                isLoadingInspector = true,
+                inspectorReturnScreen = returnTo
+            )
+        }
+        viewModelScope.launch {
+            val enriched = repository.enrichItemsWithEmbeddedMetadata(listOf(item)).firstOrNull() ?: item
+            _uiState.update { state ->
+                if (state.inspectedItem?.id == item.id) {
+                    state.copy(inspectedItem = enriched, isLoadingInspector = false)
+                } else {
+                    state.copy(isLoadingInspector = false)
+                }
+            }
+        }
+    }
+
+    fun closeInspector() {
+        _uiState.update { state ->
+            state.copy(screen = state.inspectorReturnScreen)
+        }
+    }
+
+    fun editInspectedItem() {
+        val item = _uiState.value.inspectedItem ?: return
+        openEditorWithItems(listOf(item))
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {

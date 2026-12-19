@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -125,6 +126,7 @@ fun GalleryScreen(
     onCloseFolder: () -> Unit,
     onEditEntireFolder: (String) -> Unit,
     onToggleSelect: (Long) -> Unit,
+    onInspectFile: (MediaItem) -> Unit,
     onSelectGroup: (Collection<Long>) -> Unit,
     onSelectAllVisible: () -> Unit,
     onClearSelection: () -> Unit,
@@ -423,7 +425,8 @@ fun GalleryScreen(
                                 items = uiState.visibleFiles,
                                 selectedIds = uiState.selectedIds,
                                 imageLoader = imageLoader,
-                                onToggleSelect = onToggleSelect
+                                onToggleSelect = onToggleSelect,
+                                onInspectFile = onInspectFile
                             )
                         }
 
@@ -900,7 +903,8 @@ private fun OneUiFilesGroupedList(
     items: List<MediaItem>,
     selectedIds: Set<Long>,
     imageLoader: ImageLoader,
-    onToggleSelect: (Long) -> Unit
+    onToggleSelect: (Long) -> Unit,
+    onInspectFile: (MediaItem) -> Unit
 ) {
     val context = LocalContext.current
     LazyColumn(
@@ -988,6 +992,15 @@ private fun OneUiFilesGroupedList(
                                 text = DateCalculator.formatDisplayDate(item.effectiveDateMillis),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        IconButton(onClick = { onInspectFile(item) }) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = "Ver metadatos de ${item.displayName}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 

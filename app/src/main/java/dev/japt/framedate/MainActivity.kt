@@ -39,6 +39,7 @@ import dev.japt.framedate.ui.AppScreen
 import dev.japt.framedate.ui.FrameDateViewModel
 import dev.japt.framedate.ui.screens.BatchEditorScreen
 import dev.japt.framedate.ui.screens.GalleryScreen
+import dev.japt.framedate.ui.screens.MetadataDetailScreen
 import dev.japt.framedate.ui.screens.OnboardingScreen
 import dev.japt.framedate.ui.screens.ResultsScreen
 import dev.japt.framedate.ui.screens.SettingsScreen
@@ -280,7 +281,11 @@ private fun FrameDateApp(
     }
 
     BackHandler(enabled = uiState.screen != AppScreen.GALLERY && uiState.screen != AppScreen.ONBOARDING && !uiState.isApplyingBatch) {
-        viewModel.navigateBackToGallery(shouldRefresh = uiState.screen == AppScreen.RESULTS)
+        if (uiState.screen == AppScreen.INSPECTOR) {
+            viewModel.closeInspector()
+        } else {
+            viewModel.navigateBackToGallery(shouldRefresh = uiState.screen == AppScreen.RESULTS)
+        }
     }
 
     BackHandler(enabled = uiState.screen == AppScreen.GALLERY && uiState.openedFolderPath != null) {
@@ -311,6 +316,7 @@ private fun FrameDateApp(
                     onCloseFolder = viewModel::closeOpenedFolder,
                     onEditEntireFolder = viewModel::editEntireFolder,
                     onToggleSelect = viewModel::toggleSelection,
+                    onInspectFile = viewModel::openInspector,
                     onSelectGroup = viewModel::selectItems,
                     onSelectAllVisible = viewModel::selectAllVisibleFiles,
                     onClearSelection = viewModel::clearSelection,
@@ -364,6 +370,7 @@ private fun FrameDateApp(
                             )
                         }
                     },
+                    onInspectItem = viewModel::openInspector,
                     onApplyBatch = {
                         val mediaStoreUris = uiState.editorItems
                             .filter { !it.isFromSaf }
@@ -385,6 +392,22 @@ private fun FrameDateApp(
                         }
                     }
                 )
+            }
+
+            AppScreen.INSPECTOR -> {
+                val item = uiState.inspectedItem
+                if (item != null) {
+                    MetadataDetailScreen(
+                        item = item,
+                        isLoading = uiState.isLoadingInspector,
+                        use24h = uiState.settings.use24HourFormat,
+                        onBack = viewModel::closeInspector,
+                        onEditItem = viewModel::editInspectedItem,
+                        onShowMessage = viewModel::showMessage
+                    )
+                } else {
+                    viewModel.closeInspector()
+                }
             }
 
             AppScreen.RESULTS -> {
