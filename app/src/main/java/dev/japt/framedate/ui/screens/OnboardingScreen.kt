@@ -189,6 +189,8 @@ fun OnboardingScreen(
                         modifier = Modifier.size(18.dp)
                     )
                 }
+
+                JaptPrefixLabel(prefix = "BY JAPT.", label = "JAPT.DEV")
             }
         }
     ) { innerPadding ->
