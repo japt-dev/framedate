@@ -546,14 +546,28 @@ class MediaRepository(private val context: Context) {
                     val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
                     if (config.overwriteOriginals) {
                         if (targetDateMillis != null && !item.isFromSaf) {
-                            updateMediaStoreTimestamps(item.uri, targetDateMillis)
+                            val persisted = updateMediaStoreTimestamps(item.uri, targetDateMillis)
+                            if (persisted) {
+                                BatchItemResult(
+                                    item = item,
+                                    success = true,
+                                    message = "Fecha actualizada en MediaStore (${item.format.badge} no tiene bloque EXIF)",
+                                    newDateMillis = targetDateMillis
+                                )
+                            } else {
+                                BatchItemResult(
+                                    item = item,
+                                    success = false,
+                                    message = "Android no permite cambiar la fecha de ${item.format.badge} in-place. Usa 'Usar copias' para guardarlo con la nueva fecha."
+                                )
+                            }
+                        } else {
+                            BatchItemResult(
+                                item = item,
+                                success = false,
+                                message = "${item.format.badge} no soporta edición EXIF in-place. Usa 'Usar copias' para guardarlo con la nueva fecha."
+                            )
                         }
-                        BatchItemResult(
-                            item = item,
-                            success = true,
-                            message = "Fecha actualizada en MediaStore (${item.format.badge} no soporta escritura EXIF/MP4 in-place)",
-                            newDateMillis = targetDateMillis
-                        )
                     } else {
                         val folderName = SettingsRepository.sanitizeFolderName(config.copyFolderName)
                         val outName = buildCopyDisplayName(
@@ -721,14 +735,32 @@ class MediaRepository(private val context: Context) {
         }
     }
 
-    private fun updateMediaStoreTimestamps(uri: Uri, targetDateMillis: Long) {
-        runCatching {
+    private fun updateMediaStoreTimestamps(uri: Uri, targetDateMillis: Long): Boolean {
+        return runCatching {
+            // On Android 11+, DATE_MODIFIED is read-only in MediaStore.update() and causes
+            // MediaProvider to reject or ignore the entire ContentValues batch if included.
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DATE_TAKEN, targetDateMillis)
-                put(MediaStore.MediaColumns.DATE_MODIFIED, targetDateMillis / 1000L)
             }
-            resolver.update(uri, values, null, null)
-        }
+            val updatedRows = resolver.update(uri, values, null, null)
+            if (updatedRows <= 0) return@runCatching false
+
+            // Verify MediaStore actually persisted DATE_TAKEN
+            resolver.query(
+                uri,
+                arrayOf(MediaStore.MediaColumns.DATE_TAKEN),
+                null,
+                null,
+                null
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    val stored = c.getLong(0)
+                    kotlin.math.abs(stored - targetDateMillis) < 2_000L
+                } else {
+                    false
+                }
+            } ?: false
+        }.getOrDefault(false)
     }
 
     private fun copyUriToTempFile(item: MediaItem): File? {
