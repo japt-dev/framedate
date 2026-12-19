@@ -147,6 +147,16 @@ fun BatchEditorScreen(
             .build()
     }
     val hasHeic = remember(items) { items.any { it.format == MediaFormat.HEIC } }
+    val copyOnlyFormats = remember(items) {
+        items.map { it.format }
+            .filter {
+                it in listOf(
+                    MediaFormat.GIF, MediaFormat.AVIF, MediaFormat.BMP, MediaFormat.TIFF,
+                    MediaFormat.MKV, MediaFormat.WEBM, MediaFormat.AVI
+                )
+            }
+            .distinct()
+    }
 
     var showDetailedFiles by remember { mutableStateOf(false) }
     var showFineTimeSteppers by remember {
@@ -336,6 +346,54 @@ fun BatchEditorScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            if (copyOnlyFormats.isNotEmpty() && config.overwriteOriginals) {
+                val formatList = copyOnlyFormats.joinToString(", ") { it.badge }
+                Card(
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "$formatList requiere modo copias",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Text(
+                                text = "Android no permite cambiar su fecha in-place porque no tiene bloque EXIF/MP4.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        TextButton(
+                            onClick = { onUpdateConfig { it.copy(overwriteOriginals = false) } },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                text = "Usar copias",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
             }
 
             // 1. Hero Before -> After Summary Card (Material You primaryContainer + One UI 26dp)

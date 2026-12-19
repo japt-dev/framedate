@@ -1,8 +1,8 @@
 # Active Context — FrameDate
 
 ## Estado Actual
-- **FrameDate `v2.0.0-rc1`** (`dev.japt.framedate`, `versionCode = 9`) lista para Google Play Store, **34/34 unit tests PASS**, verificada en el **Samsung Galaxy S25 Ultra** (`0 crashes`), con 5 capturas limpias renovadas en `docs/screenshots/`.
-- **Nuevas funciones añadidas post-rebrand:** Zona horaria EXIF (`OffsetTimeOriginal` + lectura en Inspector), patrones de renombrado configurables con vista previa en vivo (`FilenameTemplateFormatter`), y exportación de reporte CSV del lote (`BatchReportFormatter`).
+- **FrameDate `v2.0.0-rc1`** (`dev.japt.framedate`, `versionCode = 9`) lista para Google Play Store, **51/51 unit tests PASS**, verificada en vivo en el **Samsung Galaxy S25 Ultra** (`0 crashes`), con 5 capturas limpias renovadas en `docs/screenshots/`.
+- **Nuevas funciones y mejoras post-rebrand:** Zona horaria EXIF (`OffsetTimeOriginal`), patrones de renombrado con vista previa (`FilenameTemplateFormatter`), reporte CSV (`BatchReportFormatter`), pantalla completa de Inspector (`MetadataDetailScreen`), modo continuo de 1 archivo en el Editor, `GalleryBackPolicy` (Back limpia selección → cierra búsqueda → cierra carpeta), chip `Revisar (N)` autoexplicativo + guía *"Cómo usar"* en Ajustes, soporte amplio de formatos (`DNG`, `3GP`, `GIF`, `AVIF`, `BMP`, `TIFF`, `MKV`, `WebM`, `AVI`) y aviso preventivo de modo copias para formatos sin EXIF/MP4.
 - **Repositorio público OSS:** `https://github.com/japt-dev/framedate` (MIT License).
 - **Video demo Play Console (fresh install):** `/home/japt/Videos/framedate-play-console-demo.mp4` (52.7s, 720×1600 H.264 — Onboarding + diálogo de permisos + galería + inspector + lote + resultados).
 - Preparado para Play Store:
