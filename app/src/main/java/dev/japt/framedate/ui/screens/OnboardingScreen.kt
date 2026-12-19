@@ -119,7 +119,7 @@ fun OnboardingScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    JaptMarkIcon(size = 28.dp)
+                    JaptMarkIcon(size = 30.dp, animated = true)
                     JaptWordmark(text = "FRAMEDATE", fontSizeSp = 20f)
                 }
                 if (!isLastPage) {
