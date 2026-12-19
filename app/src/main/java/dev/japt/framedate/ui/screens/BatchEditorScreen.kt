@@ -90,12 +90,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.ImageLoader
+import coil.compose.AsyncImage
+import coil.decode.VideoFrameDecoder
+import coil.request.ImageRequest
 import dev.japt.framedate.domain.BatchPreset
 import dev.japt.framedate.domain.DateCalculator
 import dev.japt.framedate.domain.FilenameDateParser
@@ -132,6 +139,13 @@ fun BatchEditorScreen(
     val config = uiState.config
     val use24h = uiState.settings.use24HourFormat
     val items = uiState.editorItems
+    val isSingleItem = items.size == 1
+    val context = LocalContext.current
+    val imageLoader = remember(context) {
+        ImageLoader.Builder(context)
+            .components { add(VideoFrameDecoder.Factory()) }
+            .build()
+    }
     val hasHeic = remember(items) { items.any { it.format == MediaFormat.HEIC } }
 
     var showDetailedFiles by remember { mutableStateOf(false) }
@@ -337,12 +351,52 @@ fun BatchEditorScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Vista previa del lote",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
+                        if (isSingleItem && firstItem != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(firstItem.uri)
+                                        .crossfade(true)
+                                        .size(168)
+                                        .build(),
+                                    imageLoader = imageLoader,
+                                    contentDescription = firstItem.displayName,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = firstItem.displayName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${firstItem.format.badge} · /${firstItem.folderDisplayPath}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = "Vista previa del lote",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                        }
                         if (config.dateMode == DateEditMode.SHIFT && !config.shiftDelta.isZero) {
+                            Spacer(Modifier.width(8.dp))
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.primary
@@ -399,14 +453,16 @@ fun BatchEditorScreen(
                             }
                         }
 
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "/${firstItem.folderDisplayPath}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        if (!isSingleItem) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "/${firstItem.folderDisplayPath}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     val showManifestPills = activeChangeBadges.size > 1 ||
@@ -437,28 +493,47 @@ fun BatchEditorScreen(
                     }
 
                     Spacer(Modifier.height(6.dp))
-                    TextButton(
-                        onClick = { showDetailedFiles = !showDetailedFiles },
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                    ) {
-                        Text(
-                            text = if (showDetailedFiles) {
-                                "Ocultar lista de archivos"
-                            } else {
-                                "Ver detalle de los ${items.size} archivos y rutas"
-                            },
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            imageVector = if (showDetailedFiles) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    if (isSingleItem && firstItem != null) {
+                        TextButton(
+                            onClick = { onInspectItem(firstItem) },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Ver todos los metadatos",
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    } else {
+                        TextButton(
+                            onClick = { showDetailedFiles = !showDetailedFiles },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                text = if (showDetailedFiles) {
+                                    "Ocultar lista de archivos"
+                                } else {
+                                    "Ver detalle de los ${items.size} archivos y rutas"
+                                },
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                imageVector = if (showDetailedFiles) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
 
-                    AnimatedVisibility(visible = showDetailedFiles) {
+                    AnimatedVisibility(visible = !isSingleItem && showDetailedFiles) {
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
