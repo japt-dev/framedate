@@ -1,7 +1,10 @@
 # Active Context — FrameDate
 
 ## Estado Actual
-- **FrameDate `v2.0.0-rc1`** (`dev.japt.framedate`, `versionCode = 9`) lista para Google Play Store, compilada con R8 (`app-release.aab` = **4.4 MB**), `lintVitalRelease` PASS, **25/25 unit tests PASS**, e instalada/verificada en el **Samsung Galaxy S25 Ultra** (`0 errores` en `logcat`), etiquetada como **`v2.0.0-rc1`**.
+- **FrameDate `v2.0.0-rc1`** (`dev.japt.framedate`, `versionCode = 9`) lista para Google Play Store, **34/34 unit tests PASS**, verificada en el **Samsung Galaxy S25 Ultra** (`0 crashes`), con 5 capturas limpias renovadas en `docs/screenshots/`.
+- **Nuevas funciones añadidas post-rebrand:** Zona horaria EXIF (`OffsetTimeOriginal` + lectura en Inspector), patrones de renombrado configurables con vista previa en vivo (`FilenameTemplateFormatter`), y exportación de reporte CSV del lote (`BatchReportFormatter`).
+- **Repositorio público OSS:** `https://github.com/japt-dev/framedate` (MIT License).
+- **Video demo Play Console (fresh install):** `/home/japt/Videos/framedate-play-console-demo.mp4` (52.7s, 720×1600 H.264 — Onboarding + diálogo de permisos + galería + inspector + lote + resultados).
 - Preparado para Play Store:
   - Package / `applicationId` migrado a **`dev.japt.framedate`** (`japt.dev`).
   - R8 + `isShrinkResources = true` + reglas ProGuard seguras (`app/proguard-rules.pro`) + firma externa vía `keystore.properties` (`keystore.properties.example`).

@@ -35,13 +35,17 @@ Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos 
 
 ## Capturas reales (`dev.japt.framedate`)
 
-| Editor en lote + Presets rápidos | Inspector completo de metadatos |
+| Onboarding (Privacidad + Flujo) | Editor en lote + Presets rápidos |
 | :---: | :---: |
-| ![Editor en lote](docs/screenshots/04_editor.png) | ![Inspector de metadatos](docs/screenshots/05_inspector.png) |
+| ![Onboarding](docs/screenshots/01_onboarding.png) | ![Editor en lote](docs/screenshots/04_editor.png) |
 
-| Resumen del lote (Fotos + Videos) | Ajustes (Material You + One UI) |
+| Inspector completo (con Zona EXIF) | Resumen del lote + Reporte CSV |
 | :---: | :---: |
-| ![Resumen del lote](docs/screenshots/06_results.png) | ![Ajustes](docs/screenshots/03_settings.png) |
+| ![Inspector de metadatos](docs/screenshots/05_inspector.png) | ![Resumen del lote](docs/screenshots/06_results.png) |
+
+| Ajustes (Patrones de nombre + Material You) |
+| :---: |
+| ![Ajustes](docs/screenshots/03_settings.png) |
 
 ---
 
@@ -52,6 +56,7 @@ Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos 
 - **Sincronizar con foto de referencia:** elige una foto de tu propio celular tomada en el mismo evento y FrameDate calcula automáticamente el desfase exacto (`delta`) para todo el lote de otra cámara.
 - **Fecha fija secuencial:** asigna una fecha/hora base con incremento configurable (`1 s`, `5 s`, `10 s`, `1 min`) por archivo para mantener el orden en Google Photos.
 - **Extraer fecha del nombre:** restaura fechas perdidas de WhatsApp (`IMG-20251218-WA0001.jpg`), Google Pixel (`PXL_YYYYMMDD_HHMMSSmmm`), Samsung (`YYYYMMDD_HHMMSS`) y nombres ISO (`YYYY-MM-DD`).
+- **Zona horaria EXIF (`OffsetTimeOriginal`):** corrige husos horarios de viajes o cámaras DSLR con presets rápidos (`CDMX`, `Bogotá/NYC`, `Bs. Aires`, `UTC`, `Madrid`, `París`, `Tokio`, `Sídney`) para que Google Photos ordene tus recuerdos con precisión.
 
 ### 2. GPS, Autor, Descripción y Privacidad
 - **Ubicación GPS:** busca lugares por nombre (`Geocoder` nativo, sin API keys), pega coordenadas o links de Google Maps, usa tu ubicación aproximada actual o elimina el GPS en lote.
@@ -65,7 +70,8 @@ Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos 
 - **Detector de inconsistencias (`Revisar`):** filtro automático que identifica archivos con fechas futuras, fechas inválidas o desfases entre el nombre y su fecha real.
 - **Presets rápidos personalizados:** guarda y reutiliza tus configuraciones frecuentes.
 - **Deshacer último lote (Undo):** snapshot local de fecha, GPS y descripción originales antes de sobrescribir.
-- **Ajustes avanzados:** tema (`Sistema`/`Claro`/`Oscuro`), Material You, negro AMOLED, carpeta y prefijo de copias, renombrado automático `IMG_yyyyMMdd_HHmmss`, calidad JPEG para HEIC (`90%`/`95%`/`100%`), formato 12h/24h y orden de carpetas.
+- **Exportar reporte CSV del lote:** comparte un reporte RFC-4180 (archivo, ruta, estado, fecha anterior y nueva) directamente desde la pantalla de resultados.
+- **Ajustes avanzados:** tema (`Sistema`/`Claro`/`Oscuro`), Material You, negro AMOLED, carpeta y prefijo de copias, **patrones de renombrado configurables** (`Estándar`, `ISO limpio`, `Secuencial`, `Fecha + nombre`) con vista previa en vivo, calidad JPEG para HEIC (`90%`/`95%`/`100%`), formato 12h/24h y orden de carpetas.
 
 ---
 
@@ -100,7 +106,7 @@ Al subirlos a **Google Photos**, la plataforma ordena tu biblioteca usando esos 
 ### Comandos
 
 ```bash
-# Ejecutar los 25 unit tests JVM y compilar el APK debug
+# Ejecutar los 34 unit tests JVM y compilar el APK debug
 ./gradlew -I gradle/no-cleanup.init.gradle.kts testDebugUnitTest assembleDebug --no-daemon
 
 # Compilar Android App Bundle (.aab) de Release minificado con R8
