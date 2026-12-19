@@ -1,6 +1,7 @@
 package dev.japt.framedate.domain.model
 
 import android.net.Uri
+import dev.japt.framedate.domain.FilenameTemplatePreset
 import java.time.ZoneId
 
 enum class MediaKind {
@@ -57,6 +58,7 @@ data class MediaItem(
     val resolution: String? = null,
     val artist: String? = null,
     val copyright: String? = null,
+    val exifOffsetTime: String? = null,
     val isFromSaf: Boolean = false
 ) {
     val effectiveDateMillis: Long
@@ -104,6 +106,7 @@ data class BatchEditConfig(
     val incrementSecondsPerItem: Boolean = true,
     val incrementStepSeconds: Int = 1,
     val zoneId: ZoneId = ZoneId.systemDefault(),
+    val customTimezoneOffset: String? = null,
     val gpsMode: GpsEditMode = GpsEditMode.UNCHANGED,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -118,12 +121,14 @@ data class BatchEditConfig(
     val copyFolderName: String = "FrameDate",
     val copyFilePrefix: String = "fixed_",
     val renameCopiesByDate: Boolean = false,
+    val renameTemplate: FilenameTemplatePreset = FilenameTemplatePreset.STANDARD,
     val stripPrivacyMetadata: Boolean = false
 ) {
     val hasAnyChange: Boolean
         get() = (dateMode == DateEditMode.SHIFT && !shiftDelta.isZero) ||
             dateMode == DateEditMode.FIXED ||
             dateMode == DateEditMode.FROM_FILENAME ||
+            customTimezoneOffset != null ||
             gpsMode == GpsEditMode.CLEAR ||
             (gpsMode == GpsEditMode.SET && latitude != null && longitude != null) ||
             editDescription ||

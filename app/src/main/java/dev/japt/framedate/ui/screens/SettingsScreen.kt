@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,9 +54,12 @@ import dev.japt.framedate.R
 import dev.japt.framedate.data.AppSettings
 import dev.japt.framedate.data.FolderSortOrder
 import dev.japt.framedate.data.ThemeMode
+import dev.japt.framedate.domain.FilenameTemplateFormatter
+import dev.japt.framedate.domain.FilenameTemplatePreset
+import dev.japt.framedate.domain.model.MediaKind
 import dev.japt.framedate.ui.FileViewMode
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -188,10 +193,45 @@ fun SettingsScreen(
                 SettingsDivider()
                 SettingsSwitchRow(
                     title = "Renombrar copias por fecha",
-                    subtitle = "Usa IMG_yyyyMMdd_HHmmss / VID_yyyyMMdd_HHmmss (como Photo Mechanic)",
+                    subtitle = "Aplica un patrón automático con fecha y secuencia (como Photo Mechanic)",
                     checked = settings.renameCopiesByDate,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(renameCopiesByDate = v) } }
                 )
+
+                if (settings.renameCopiesByDate) {
+                    SettingsDivider()
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Patrón de nombre", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FilenameTemplatePreset.entries.forEach { preset ->
+                                FilterChip(
+                                    selected = settings.renameTemplate == preset,
+                                    onClick = { onUpdateSettings { it.copy(renameTemplate = preset) } },
+                                    label = { Text(preset.label) },
+                                    shape = CircleShape
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        val previewName = FilenameTemplateFormatter.format(
+                            pattern = settings.renameTemplate.pattern,
+                            originalName = "DSC0042.jpg",
+                            kind = MediaKind.IMAGE,
+                            epochMillis = System.currentTimeMillis(),
+                            sequenceIndex = 0,
+                            prefix = settings.copyFilePrefix
+                        )
+                        Text(
+                            text = "Vista previa: $previewName",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
 
                 SettingsDivider()
                 SettingsSwitchRow(

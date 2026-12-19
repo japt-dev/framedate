@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
@@ -52,6 +53,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -140,6 +142,7 @@ fun BatchEditorScreen(
     var placeSearchInput by remember { mutableStateOf("") }
     var inspectedItem by remember { mutableStateOf<MediaItem?>(null) }
     var gpsExpanded by remember { mutableStateOf(config.gpsMode != GpsEditMode.UNCHANGED) }
+    var timezoneExpanded by remember { mutableStateOf(config.customTimezoneOffset != null) }
     var descExpanded by remember { mutableStateOf(config.editDescription || config.editAuthor) }
     var privacyExpanded by remember { mutableStateOf(config.stripPrivacyMetadata) }
     var saveExpanded by remember { mutableStateOf(hasHeic) }
@@ -675,6 +678,42 @@ fun BatchEditorScreen(
                 }
             }
 
+            // 2.5 Timezone EXIF Offset (Collapsible)
+            CollapsibleSectionCard(
+                title = "Zona horaria (EXIF)",
+                subtitle = config.customTimezoneOffset?.let { "Asignar UTC$it en OffsetTimeOriginal" }
+                    ?: "Opcional · Usa la zona del teléfono",
+                icon = Icons.Default.Public,
+                expanded = timezoneExpanded,
+                onToggle = { timezoneExpanded = !timezoneExpanded }
+            ) {
+                Text(
+                    text = "Útil si tomaste fotos de viaje con cámara DSLR/mirrorless sin ajustar el huso horario y Google Photos las ordena desfasadas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = config.customTimezoneOffset == null,
+                        onClick = { onUpdateConfig { it.copy(customTimezoneOffset = null) } },
+                        label = { Text("Sin cambio") },
+                        shape = CircleShape
+                    )
+                    dev.japt.framedate.domain.TimezoneOffsetCalculator.commonPresets.forEach { preset ->
+                        FilterChip(
+                            selected = config.customTimezoneOffset == preset.offset,
+                            onClick = { onUpdateConfig { it.copy(customTimezoneOffset = preset.offset) } },
+                            label = { Text("${preset.label} (${preset.offset})") },
+                            shape = CircleShape
+                        )
+                    }
+                }
+            }
+
             // 3. GPS Location Section (Collapsible)
             CollapsibleSectionCard(
                 title = "Ubicación GPS",
@@ -1066,6 +1105,7 @@ fun BatchEditorScreen(
                 InspectorRow("Ruta", "/${meta.fullDisplayPath}")
                 InspectorRow("Formato", "${meta.format.badge} (${meta.mimeType})")
                 InspectorRow("Fecha actual", DateCalculator.formatDisplayDate(meta.effectiveDateMillis, config.zoneId, use24h))
+                meta.exifOffsetTime?.let { InspectorRow("Zona EXIF", "UTC$it") }
                 meta.resolution?.let { InspectorRow("Resolución", it) }
                 val camera = listOfNotNull(meta.cameraMake, meta.cameraModel).joinToString(" ")
                 if (camera.isNotBlank()) InspectorRow("Cámara", camera)

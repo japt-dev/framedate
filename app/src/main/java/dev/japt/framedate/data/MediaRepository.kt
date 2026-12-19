@@ -336,7 +336,8 @@ class MediaRepository(private val context: Context) {
                                 exposureSummary = meta.exposureSummary,
                                 resolution = meta.resolution,
                                 artist = meta.artist,
-                                copyright = meta.copyright
+                                copyright = meta.copyright,
+                                exifOffsetTime = meta.offsetTime
                             )
                         }
                         MediaKind.VIDEO -> {
@@ -372,7 +373,7 @@ class MediaRepository(private val context: Context) {
                 config = config,
                 displayName = item.displayName
             )
-            val result = processSingleItem(item, targetDate, config)
+            val result = processSingleItem(item, targetDate, config, sequenceIndex = index)
             results.add(result)
             onProgress(BatchProgress(index + 1, sortedItems.size, item.displayName))
         }
@@ -430,7 +431,8 @@ class MediaRepository(private val context: Context) {
     private fun processSingleItem(
         item: MediaItem,
         targetDateMillis: Long?,
-        config: BatchEditConfig
+        config: BatchEditConfig,
+        sequenceIndex: Int = 0
     ): BatchItemResult {
         val tempIn = copyUriToTempFile(item)
             ?: return BatchItemResult(item, false, "No se pudo leer el archivo original")
@@ -456,14 +458,16 @@ class MediaRepository(private val context: Context) {
                             stripPrivacyMetadata = config.stripPrivacyMetadata,
                             editAuthor = config.editAuthor,
                             artist = config.artist,
-                            copyright = config.copyright
+                            copyright = config.copyright,
+                            customTimezoneOffset = config.customTimezoneOffset
                         )
                         val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
                         val newName = buildCopyDisplayName(
                             originalName = replaceExtension(item.displayName, "jpg"),
                             kind = MediaKind.IMAGE,
                             effectiveDateMillis = effectiveDate,
-                            config = config
+                            config = config,
+                            sequenceIndex = sequenceIndex
                         )
                         val folderName = SettingsRepository.sanitizeFolderName(config.copyFolderName)
                         saveAsNewMediaStoreCopy(
@@ -507,9 +511,10 @@ class MediaRepository(private val context: Context) {
                         stripPrivacyMetadata = config.stripPrivacyMetadata,
                         editAuthor = config.editAuthor,
                         artist = config.artist,
-                        copyright = config.copyright
+                        copyright = config.copyright,
+                        customTimezoneOffset = config.customTimezoneOffset
                     )
-                    persistModifiedFile(item, tempIn, targetDateMillis, config)
+                    persistModifiedFile(item, tempIn, targetDateMillis, config, sequenceIndex)
                 }
 
                 item.kind == MediaKind.VIDEO && (item.format == MediaFormat.MP4 || item.format == MediaFormat.MOV) -> {
@@ -527,7 +532,7 @@ class MediaRepository(private val context: Context) {
                         editDescription = config.editDescription || config.stripPrivacyMetadata,
                         description = if (config.editDescription) config.description else ""
                     )
-                    persistModifiedFile(item, tempIn, targetDateMillis, config)
+                    persistModifiedFile(item, tempIn, targetDateMillis, config, sequenceIndex)
                 }
 
                 else -> {
@@ -554,7 +559,8 @@ class MediaRepository(private val context: Context) {
         item: MediaItem,
         modifiedFile: File,
         targetDateMillis: Long?,
-        config: BatchEditConfig
+        config: BatchEditConfig,
+        sequenceIndex: Int = 0
     ): BatchItemResult {
         val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
         return if (config.overwriteOriginals) {
@@ -577,7 +583,8 @@ class MediaRepository(private val context: Context) {
                 originalName = item.displayName,
                 kind = item.kind,
                 effectiveDateMillis = effectiveDate,
-                config = config
+                config = config,
+                sequenceIndex = sequenceIndex
             )
             saveAsNewMediaStoreCopy(
                 sourceFile = modifiedFile,
@@ -601,14 +608,20 @@ class MediaRepository(private val context: Context) {
         originalName: String,
         kind: MediaKind,
         effectiveDateMillis: Long,
-        config: BatchEditConfig
+        config: BatchEditConfig,
+        sequenceIndex: Int = 0
     ): String {
-        val ext = originalName.substringAfterLast('.', if (kind == MediaKind.VIDEO) "mp4" else "jpg")
         val prefix = SettingsRepository.sanitizeFilePrefix(config.copyFilePrefix)
         return if (config.renameCopiesByDate) {
-            val tag = if (kind == MediaKind.VIDEO) "VID" else "IMG"
-            val ts = DateCalculator.formatFilenameTimestamp(effectiveDateMillis, config.zoneId)
-            "${prefix}${tag}_${ts}.$ext"
+            dev.japt.framedate.domain.FilenameTemplateFormatter.format(
+                pattern = config.renameTemplate.pattern,
+                originalName = originalName,
+                kind = kind,
+                epochMillis = effectiveDateMillis,
+                sequenceIndex = sequenceIndex,
+                zoneId = config.zoneId,
+                prefix = prefix
+            )
         } else {
             "$prefix$originalName"
         }

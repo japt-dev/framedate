@@ -20,7 +20,8 @@ data class ImageMetadata(
     val exposureSummary: String? = null,
     val resolution: String? = null,
     val artist: String? = null,
-    val copyright: String? = null
+    val copyright: String? = null,
+    val offsetTime: String? = null
 )
 
 object ImageMetadataEditor {
@@ -80,7 +81,8 @@ object ImageMetadataEditor {
                 exposureSummary = exposureSummary,
                 resolution = resolution,
                 artist = artist,
-                copyright = copyright
+                copyright = copyright,
+                offsetTime = offsetStr?.trim()?.takeIf { it.isNotBlank() }
             )
         }.getOrElse { ImageMetadata() }
     }
@@ -121,7 +123,8 @@ object ImageMetadataEditor {
         stripPrivacyMetadata: Boolean = false,
         editAuthor: Boolean = false,
         artist: String? = null,
-        copyright: String? = null
+        copyright: String? = null,
+        customTimezoneOffset: String? = null
     ) {
         val exif = ExifInterface(file.absolutePath)
         applyExifAttributes(
@@ -136,7 +139,8 @@ object ImageMetadataEditor {
             stripPrivacyMetadata = stripPrivacyMetadata,
             editAuthor = editAuthor,
             artist = artist,
-            copyright = copyright
+            copyright = copyright,
+            customTimezoneOffset = customTimezoneOffset
         )
         exif.saveAttributes()
         if (newEpochMillis != null) {
@@ -162,7 +166,8 @@ object ImageMetadataEditor {
         stripPrivacyMetadata: Boolean = false,
         editAuthor: Boolean = false,
         artist: String? = null,
-        copyright: String? = null
+        copyright: String? = null,
+        customTimezoneOffset: String? = null
     ) {
         val sourceExif = runCatching { ExifInterface(sourceHeicFile.absolutePath) }.getOrNull()
         val bitmap = BitmapFactory.decodeFile(sourceHeicFile.absolutePath)
@@ -209,7 +214,8 @@ object ImageMetadataEditor {
             stripPrivacyMetadata = stripPrivacyMetadata,
             editAuthor = editAuthor,
             artist = artist,
-            copyright = copyright
+            copyright = copyright,
+            customTimezoneOffset = customTimezoneOffset
         )
         targetExif.saveAttributes()
         if (newEpochMillis != null) {
@@ -229,7 +235,8 @@ object ImageMetadataEditor {
         stripPrivacyMetadata: Boolean = false,
         editAuthor: Boolean = false,
         artist: String? = null,
-        copyright: String? = null
+        copyright: String? = null,
+        customTimezoneOffset: String? = null
     ) {
         if (stripPrivacyMetadata) {
             for (tag in privacySensitiveTags) {
@@ -237,9 +244,11 @@ object ImageMetadataEditor {
             }
         }
 
+        val normalizedCustomOffset = dev.japt.framedate.domain.TimezoneOffsetCalculator.normalize(customTimezoneOffset)
+
         if (newEpochMillis != null) {
             val formatted = DateCalculator.formatExifDateTime(newEpochMillis, zoneId)
-            val offset = DateCalculator.formatExifOffset(newEpochMillis, zoneId)
+            val offset = normalizedCustomOffset ?: DateCalculator.formatExifOffset(newEpochMillis, zoneId)
             exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, formatted)
             exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, formatted)
             exif.setAttribute(ExifInterface.TAG_DATETIME, formatted)
@@ -251,6 +260,10 @@ object ImageMetadataEditor {
                 exif.setAttribute(ExifInterface.TAG_GPS_DATESTAMP, DateCalculator.formatGpsDateStamp(newEpochMillis))
                 exif.setAttribute(ExifInterface.TAG_GPS_TIMESTAMP, DateCalculator.formatGpsTimeStamp(newEpochMillis))
             }
+        } else if (normalizedCustomOffset != null) {
+            exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL, normalizedCustomOffset)
+            exif.setAttribute(ExifInterface.TAG_OFFSET_TIME_DIGITIZED, normalizedCustomOffset)
+            exif.setAttribute(ExifInterface.TAG_OFFSET_TIME, normalizedCustomOffset)
         }
 
         when (gpsMode) {

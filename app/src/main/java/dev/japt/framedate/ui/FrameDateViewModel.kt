@@ -265,6 +265,7 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
             copyFolderName = s.copyFolderName,
             copyFilePrefix = s.copyFilePrefix,
             renameCopiesByDate = s.renameCopiesByDate,
+            renameTemplate = s.renameTemplate,
             incrementStepSeconds = s.fixedDateIncrementSeconds
         )
     }
@@ -287,6 +288,7 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
                     copyFolderName = next.copyFolderName,
                     copyFilePrefix = next.copyFilePrefix,
                     renameCopiesByDate = next.renameCopiesByDate,
+                    renameTemplate = next.renameTemplate,
                     incrementStepSeconds = next.fixedDateIncrementSeconds
                 )
             )

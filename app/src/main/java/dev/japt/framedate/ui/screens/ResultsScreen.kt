@@ -1,5 +1,6 @@
 package dev.japt.framedate.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,9 +38,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.japt.framedate.domain.BatchReportFormatter
 import dev.japt.framedate.domain.DateCalculator
 import dev.japt.framedate.domain.model.BatchItemResult
 
@@ -50,6 +54,7 @@ fun ResultsScreen(
     onUndoLastBatch: () -> Unit = {},
     onDone: () -> Unit
 ) {
+    val context = LocalContext.current
     val successCount = results.count { it.success }
     val failureCount = results.size - successCount
 
@@ -86,6 +91,27 @@ fun ResultsScreen(
                             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Deshacer cambios de este lote")
+                        }
+                    }
+                    if (results.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = {
+                                val csv = BatchReportFormatter.toCsv(results)
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/csv"
+                                    putExtra(Intent.EXTRA_SUBJECT, "FrameDate — Reporte de lote (${results.size} archivos)")
+                                    putExtra(Intent.EXTRA_TEXT, csv)
+                                }
+                                context.startActivity(Intent.createChooser(sendIntent, "Compartir reporte CSV"))
+                            },
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Compartir reporte CSV")
                         }
                     }
                     Button(

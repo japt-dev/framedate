@@ -2,6 +2,7 @@ package dev.japt.framedate.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import dev.japt.framedate.domain.FilenameTemplatePreset
 import dev.japt.framedate.ui.FileViewMode
 
 enum class ThemeMode(val label: String) {
@@ -27,6 +28,7 @@ data class AppSettings(
     val copyFolderName: String = "FrameDate",
     val copyFilePrefix: String = "fixed_",
     val renameCopiesByDate: Boolean = false,
+    val renameTemplate: FilenameTemplatePreset = FilenameTemplatePreset.STANDARD,
     val defaultConvertHeicToJpeg: Boolean = true,
     val heicJpegQuality: Int = 95,
 
@@ -48,6 +50,7 @@ class SettingsRepository(context: Context) {
         val themeName = prefs.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.name)
         val sortName = prefs.getString(KEY_FOLDER_SORT, FolderSortOrder.RECENT.name)
         val viewName = prefs.getString(KEY_FILE_VIEW, FileViewMode.LIST.name)
+        val templateName = prefs.getString(KEY_RENAME_TEMPLATE, FilenameTemplatePreset.STANDARD.name)
 
         return AppSettings(
             themeMode = runCatching { ThemeMode.valueOf(themeName!!) }.getOrDefault(ThemeMode.SYSTEM),
@@ -57,6 +60,7 @@ class SettingsRepository(context: Context) {
             copyFolderName = prefs.getString(KEY_COPY_FOLDER, "FrameDate")?.ifBlank { "FrameDate" } ?: "FrameDate",
             copyFilePrefix = prefs.getString(KEY_COPY_PREFIX, "fixed_") ?: "fixed_",
             renameCopiesByDate = prefs.getBoolean(KEY_RENAME_BY_DATE, false),
+            renameTemplate = runCatching { FilenameTemplatePreset.valueOf(templateName!!) }.getOrDefault(FilenameTemplatePreset.STANDARD),
             defaultConvertHeicToJpeg = prefs.getBoolean(KEY_CONVERT_HEIC, true),
             heicJpegQuality = prefs.getInt(KEY_HEIC_QUALITY, 95).coerceIn(80, 100),
             use24HourFormat = prefs.getBoolean(KEY_24H, true),
@@ -77,6 +81,7 @@ class SettingsRepository(context: Context) {
             .putString(KEY_COPY_FOLDER, sanitizeFolderName(settings.copyFolderName))
             .putString(KEY_COPY_PREFIX, sanitizeFilePrefix(settings.copyFilePrefix))
             .putBoolean(KEY_RENAME_BY_DATE, settings.renameCopiesByDate)
+            .putString(KEY_RENAME_TEMPLATE, settings.renameTemplate.name)
             .putBoolean(KEY_CONVERT_HEIC, settings.defaultConvertHeicToJpeg)
             .putInt(KEY_HEIC_QUALITY, settings.heicJpegQuality.coerceIn(80, 100))
             .putBoolean(KEY_24H, settings.use24HourFormat)
@@ -96,6 +101,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_COPY_FOLDER = "copy_folder"
         private const val KEY_COPY_PREFIX = "copy_prefix"
         private const val KEY_RENAME_BY_DATE = "rename_by_date"
+        private const val KEY_RENAME_TEMPLATE = "rename_template"
         private const val KEY_CONVERT_HEIC = "convert_heic"
         private const val KEY_HEIC_QUALITY = "heic_quality"
         private const val KEY_24H = "use_24h"
