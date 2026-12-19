@@ -1,3 +1,11 @@
 <resources>
-    <style name="Theme.FrameDate" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.FrameDate" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/japt_light_canvas</item>
+    </style>
+
+    <style name="Theme.FrameDate.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/japt_light_canvas</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_japt_light</item>
+        <item name="postSplashScreenTheme">@style/Theme.FrameDate</item>
+    </style>
 </resources>

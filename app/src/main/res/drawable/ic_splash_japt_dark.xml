@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Centered inside Android 12+ Splash Screen circular safe zone (translate 94,94) -->
+    <group
+        android:translateX="94"
+        android:translateY="94">
+        <path
+            android:pathData="M50,18 L50,82"
+            android:strokeWidth="9"
+            android:strokeColor="#F4F4F5"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter" />
+        <path
+            android:pathData="M50,82 L24,82 L24,64"
+            android:strokeWidth="9"
+            android:strokeColor="#F4F4F5"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter" />
+        <path
+            android:pathData="M50,18 L76,18 L76,52 L50,52"
+            android:strokeWidth="9"
+            android:strokeColor="#F4F4F5"
+            android:strokeLineCap="butt"
+            android:strokeLineJoin="miter" />
+        <path
+            android:pathData="M50,43.58 L58.42,52 L50,60.42 L41.58,52 Z"
+            android:fillColor="#DC2626" />
+    </group>
+</vector>
