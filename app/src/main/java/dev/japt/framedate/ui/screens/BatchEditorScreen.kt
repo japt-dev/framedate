@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,11 +42,13 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -79,6 +83,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -140,12 +145,23 @@ fun BatchEditorScreen(
     var newPresetName by remember { mutableStateOf("") }
     var pasteInput by remember { mutableStateOf("") }
     var placeSearchInput by remember { mutableStateOf("") }
+    var latText by remember { mutableStateOf(config.latitude?.toString().orEmpty()) }
+    var lonText by remember { mutableStateOf(config.longitude?.toString().orEmpty()) }
     var inspectedItem by remember { mutableStateOf<MediaItem?>(null) }
     var gpsExpanded by remember { mutableStateOf(config.gpsMode != GpsEditMode.UNCHANGED) }
     var timezoneExpanded by remember { mutableStateOf(config.customTimezoneOffset != null) }
     var descExpanded by remember { mutableStateOf(config.editDescription || config.editAuthor) }
     var privacyExpanded by remember { mutableStateOf(config.stripPrivacyMetadata) }
     var saveExpanded by remember { mutableStateOf(hasHeic) }
+
+    LaunchedEffect(config.latitude, config.longitude) {
+        val cfgLat = config.latitude
+        val cfgLon = config.longitude
+        if (cfgLat != null && latText.toDoubleOrNull() != cfgLat) latText = cfgLat.toString()
+        if (cfgLon != null && lonText.toDoubleOrNull() != cfgLon) lonText = cfgLon.toString()
+        if (cfgLat == null && latText.toDoubleOrNull() != null) latText = ""
+        if (cfgLon == null && lonText.toDoubleOrNull() != null) lonText = ""
+    }
 
     val filenameMatchCount = remember(items, config.zoneId) {
         items.count { FilenameDateParser.parse(it.displayName, config.zoneId) != null }
@@ -156,15 +172,32 @@ fun BatchEditorScreen(
         DateCalculator.computeTargetDate(it.effectiveDateMillis, 0, config, it.displayName)
     }
 
-    val ctaLabel = remember(config, items.size) {
-        val countLabel = if (items.size == 1) "1 archivo" else "${items.size} archivos"
-        val actionSummary = when (config.dateMode) {
-            DateEditMode.SHIFT -> formatShiftBadge(config.shiftDelta).ifBlank { "cambios" }
-            DateEditMode.FIXED -> "fecha fija"
-            DateEditMode.FROM_FILENAME -> "del nombre"
-            DateEditMode.NONE -> if (config.stripPrivacyMetadata) "limpieza" else "cambios"
+    val activeChangeBadges = remember(config) {
+        buildList {
+            when (config.dateMode) {
+                DateEditMode.SHIFT -> if (!config.shiftDelta.isZero) add(formatShiftBadge(config.shiftDelta))
+                DateEditMode.FIXED -> add("Fecha fija")
+                DateEditMode.FROM_FILENAME -> add("Del nombre")
+                DateEditMode.NONE -> Unit
+            }
+            config.customTimezoneOffset?.let { add("UTC$it") }
+            when (config.gpsMode) {
+                GpsEditMode.SET -> if (config.latitude != null && config.longitude != null) add("GPS")
+                GpsEditMode.CLEAR -> add("Sin GPS")
+                GpsEditMode.UNCHANGED -> Unit
+            }
+            if (config.editDescription) add("Descripción")
+            if (config.editAuthor) add("Autor")
+            if (config.stripPrivacyMetadata) add("Privacidad")
         }
-        "Aplicar $actionSummary a $countLabel"
+    }
+
+    val ctaLabel = remember(activeChangeBadges, items.size) {
+        val countLabel = if (items.size == 1) "1 archivo" else "${items.size} archivos"
+        val primary = activeChangeBadges.firstOrNull() ?: "cambios"
+        val extraCount = (activeChangeBadges.size - 1).coerceAtLeast(0)
+        val summary = if (extraCount > 0) "$primary (+$extraCount)" else primary
+        "Aplicar $summary a $countLabel"
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -182,11 +215,11 @@ fun BatchEditorScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Editar ${items.size} archivo(s)",
+                            text = if (items.size == 1) "Editar 1 archivo" else "Editar ${items.size} archivos",
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Zona horaria: ${config.zoneId.id}",
+                            text = "Hora local: ${config.zoneId.id}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -217,15 +250,36 @@ fun BatchEditorScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (config.overwriteOriginals) {
-                                "Modo: Sobrescribir originales"
-                            } else {
-                                "Modo: Guardar copias en FrameDate"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        val copyFolder = config.copyFolderName.ifBlank { "FrameDate" }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (config.overwriteOriginals) {
+                                Icon(
+                                    imageVector = Icons.Default.WarningAmber,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Text(
+                                text = if (config.overwriteOriginals) {
+                                    "Sobrescribir originales (reversible)"
+                                } else {
+                                    "Copias seguras en $copyFolder"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (config.overwriteOriginals) {
+                                    MaterialTheme.colorScheme.tertiary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         TextButton(
                             onClick = {
                                 onUpdateConfig { it.copy(overwriteOriginals = !it.overwriteOriginals) }
@@ -354,6 +408,33 @@ fun BatchEditorScreen(
                         )
                     }
 
+                    val showManifestPills = activeChangeBadges.size > 1 ||
+                        (activeChangeBadges.size == 1 && (config.dateMode != DateEditMode.SHIFT || config.shiftDelta.isZero))
+                    if (showManifestPills) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            activeChangeBadges.forEach { badge ->
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                ) {
+                                    Text(
+                                        text = badge,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Spacer(Modifier.height(6.dp))
                     TextButton(
                         onClick = { showDetailedFiles = !showDetailedFiles },
@@ -377,11 +458,14 @@ fun BatchEditorScreen(
                     }
 
                     AnimatedVisibility(visible = showDetailedFiles) {
-                        Column(
-                            modifier = Modifier.padding(top = 8.dp),
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 280.dp)
+                                .padding(top = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items.forEachIndexed { idx, item ->
+                            itemsIndexed(items, key = { _, item -> item.id }) { idx, item ->
                                 val targetDate = DateCalculator.computeTargetDate(
                                     originalMillis = item.effectiveDateMillis,
                                     indexInBatch = idx,
@@ -390,7 +474,7 @@ fun BatchEditorScreen(
                                 )
                                 Surface(
                                     onClick = { inspectedItem = item },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
                                 ) {
                                     Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
@@ -432,13 +516,13 @@ fun BatchEditorScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Spacer(Modifier.height(2.dp))
-                                        val beforeStr = DateCalculator.formatDisplayDate(item.effectiveDateMillis, config.zoneId)
-                                        val afterStr = targetDate?.let { DateCalculator.formatDisplayDate(it, config.zoneId) }
+                                        val beforeStr = DateCalculator.formatDisplayDate(item.effectiveDateMillis, config.zoneId, use24h)
+                                        val afterStr = targetDate?.let { DateCalculator.formatDisplayDate(it, config.zoneId, use24h) }
                                         Text(
                                             text = if (afterStr != null) "$beforeStr → $afterStr" else beforeStr,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Medium,
-                                            color = MaterialTheme.colorScheme.tertiary
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                 }
@@ -464,7 +548,12 @@ fun BatchEditorScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     uiState.presets.forEach { preset ->
-                        AssistChip(
+                        val isSelected = config.dateMode == preset.dateMode &&
+                            (preset.dateMode != DateEditMode.SHIFT || config.shiftDelta == preset.shiftDelta) &&
+                            config.gpsMode == preset.gpsMode &&
+                            config.stripPrivacyMetadata == preset.stripPrivacyMetadata
+                        FilterChip(
+                            selected = isSelected,
                             onClick = { onApplyPreset(preset) },
                             label = { Text(preset.name, maxLines = 1, softWrap = false) },
                             trailingIcon = if (!preset.isBuiltIn) {
@@ -473,7 +562,7 @@ fun BatchEditorScreen(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = "Borrar preset",
                                         modifier = Modifier
-                                            .size(16.dp)
+                                            .size(18.dp)
                                             .clickable { onDeletePreset(preset.id) }
                                     )
                                 }
@@ -532,35 +621,6 @@ fun BatchEditorScreen(
 
                 when (config.dateMode) {
                     DateEditMode.SHIFT -> {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            AssistChip(onClick = { onAddShiftDelta(1, 0, 0, 0, 0, 0) }, label = { Text("+1 año") }, shape = CircleShape)
-                            AssistChip(onClick = { onAddShiftDelta(-1, 0, 0, 0, 0, 0) }, label = { Text("-1 año") }, shape = CircleShape)
-                            AssistChip(onClick = { onAddShiftDelta(0, 1, 0, 0, 0, 0) }, label = { Text("+1 mes") }, shape = CircleShape)
-                            AssistChip(onClick = { onAddShiftDelta(0, -1, 0, 0, 0, 0) }, label = { Text("-1 mes") }, shape = CircleShape)
-                            AssistChip(onClick = { onAddShiftDelta(0, 0, 1, 0, 0, 0) }, label = { Text("+1 día") }, shape = CircleShape)
-                            AssistChip(onClick = { onAddShiftDelta(0, 0, -1, 0, 0, 0) }, label = { Text("-1 día") }, shape = CircleShape)
-                            if (!config.shiftDelta.isZero) {
-                                AssistChip(onClick = onResetShiftDelta, label = { Text("Reset") }, shape = CircleShape)
-                            }
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = onSyncWithReferencePhoto,
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 44.dp)
-                        ) {
-                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Sincronizar con foto de referencia")
-                        }
-
-                        Spacer(Modifier.height(14.dp))
                         val d = config.shiftDelta
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             TouchFriendlyStepperRow("Años", d.years) { delta -> onAddShiftDelta(delta, 0, 0, 0, 0, 0) }
@@ -569,17 +629,33 @@ fun BatchEditorScreen(
                         }
 
                         Spacer(Modifier.height(6.dp))
-                        TextButton(
-                            onClick = { showFineTimeSteppers = !showFineTimeSteppers },
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(if (showFineTimeSteppers) "Ocultar horas / minutos / segundos" else "Ajustar horas, minutos o segundos")
-                            Spacer(Modifier.width(4.dp))
-                            Icon(
-                                imageVector = if (showFineTimeSteppers) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            TextButton(
+                                onClick = { showFineTimeSteppers = !showFineTimeSteppers },
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                            ) {
+                                Text(if (showFineTimeSteppers) "Ocultar h / min / seg" else "Horas, minutos o segundos")
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = if (showFineTimeSteppers) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            if (!d.isZero) {
+                                TextButton(
+                                    onClick = onResetShiftDelta,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Cero")
+                                }
+                            }
                         }
 
                         AnimatedVisibility(visible = showFineTimeSteppers) {
@@ -592,6 +668,19 @@ fun BatchEditorScreen(
                                 TouchFriendlyStepperRow("Segundos", d.seconds) { delta -> onAddShiftDelta(0, 0, 0, 0, 0, delta) }
                             }
                         }
+
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = onSyncWithReferencePhoto,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Sincronizar con foto de referencia")
+                        }
                     }
 
                     DateEditMode.FIXED -> {
@@ -602,10 +691,10 @@ fun BatchEditorScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { showDatePicker = true },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = CircleShape,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 52.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -613,10 +702,10 @@ fun BatchEditorScreen(
                             }
                             OutlinedButton(
                                 onClick = { showTimePicker = true },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = CircleShape,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 52.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -693,21 +782,23 @@ fun BatchEditorScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
                         selected = config.customTimezoneOffset == null,
                         onClick = { onUpdateConfig { it.copy(customTimezoneOffset = null) } },
-                        label = { Text("Sin cambio") },
+                        label = { Text("Sin cambio", maxLines = 1, softWrap = false) },
                         shape = CircleShape
                     )
                     dev.japt.framedate.domain.TimezoneOffsetCalculator.commonPresets.forEach { preset ->
                         FilterChip(
                             selected = config.customTimezoneOffset == preset.offset,
                             onClick = { onUpdateConfig { it.copy(customTimezoneOffset = preset.offset) } },
-                            label = { Text("${preset.label} (${preset.offset})") },
+                            label = { Text("${preset.label} (${preset.offset})", maxLines = 1, softWrap = false) },
                             shape = CircleShape
                         )
                     }
@@ -800,23 +891,41 @@ fun BatchEditorScreen(
                     }
 
                     Spacer(Modifier.height(8.dp))
+                    val latInvalid = latText.isNotBlank() && (latText.toDoubleOrNull()?.let { it !in -90.0..90.0 } ?: true)
+                    val lonInvalid = lonText.isNotBlank() && (lonText.toDoubleOrNull()?.let { it !in -180.0..180.0 } ?: true)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
-                            value = config.latitude?.toString().orEmpty(),
-                            onValueChange = { txt -> onUpdateConfig { it.copy(latitude = txt.toDoubleOrNull()) } },
+                            value = latText,
+                            onValueChange = { txt ->
+                                latText = txt
+                                val parsed = txt.toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
+                                onUpdateConfig { it.copy(latitude = parsed) }
+                            },
                             label = { Text("Latitud") },
+                            isError = latInvalid,
+                            supportingText = if (latInvalid) {
+                                { Text("Rango -90 a 90") }
+                            } else null,
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
-                            value = config.longitude?.toString().orEmpty(),
-                            onValueChange = { txt -> onUpdateConfig { it.copy(longitude = txt.toDoubleOrNull()) } },
+                            value = lonText,
+                            onValueChange = { txt ->
+                                lonText = txt
+                                val parsed = txt.toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
+                                onUpdateConfig { it.copy(longitude = parsed) }
+                            },
                             label = { Text("Longitud") },
+                            isError = lonInvalid,
+                            supportingText = if (lonInvalid) {
+                                { Text("Rango -180 a 180") }
+                            } else null,
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -906,7 +1015,7 @@ fun BatchEditorScreen(
                         value = config.artist,
                         onValueChange = { txt -> onUpdateConfig { it.copy(artist = txt) } },
                         label = { Text("Autor / Fotógrafo (Artist)") },
-                        placeholder = { Text("Ej. Gheidi Valdez") },
+                        placeholder = { Text("Ej. Estudio Fotográfico") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -958,62 +1067,38 @@ fun BatchEditorScreen(
                 }
             }
 
-            // 6. Save Options (Collapsible)
-            CollapsibleSectionCard(
-                title = "Opciones de guardado",
-                subtitle = if (config.overwriteOriginals) "Sobrescribir originales" else "Guardar copias en FrameDate",
-                icon = Icons.Default.Save,
-                expanded = saveExpanded,
-                onToggle = { saveExpanded = !saveExpanded }
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // 6. HEIC Compatibility Options (only shown when batch contains HEIC; save mode lives in bottom bar)
+            if (hasHeic) {
+                CollapsibleSectionCard(
+                    title = "Compatibilidad HEIC",
+                    subtitle = if (config.convertHeicToJpeg) {
+                        "Convertir a JPEG (${config.heicJpegQuality}%) en ${config.copyFolderName.ifBlank { "FrameDate" }}"
+                    } else {
+                        "Solo actualizar fecha en MediaStore"
+                    },
+                    icon = Icons.Default.Save,
+                    expanded = saveExpanded,
+                    onToggle = { saveExpanded = !saveExpanded }
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Sobrescribir originales", style = MaterialTheme.typography.bodyMedium)
+                            Text("Convertir HEIC a JPEG (${config.heicJpegQuality}%)", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                text = if (config.overwriteOriginals) {
-                                    "Edita los archivos en su carpeta original (pedirá 1 confirmación del sistema)"
-                                } else {
-                                    "Guarda copias en Pictures/FrameDate y Movies/FrameDate sin tocar los originales"
-                                },
+                                text = "Android no escribe EXIF directo en HEIC. Convertir a JPEG garantiza que Google Photos lea la fecha exacta.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Switch(
-                            checked = config.overwriteOriginals,
+                            checked = config.convertHeicToJpeg,
                             onCheckedChange = { checked ->
-                                onUpdateConfig { it.copy(overwriteOriginals = checked) }
+                                onUpdateConfig { it.copy(convertHeicToJpeg = checked) }
                             }
                         )
-                    }
-
-                    if (hasHeic) {
-                        HorizontalDivider()
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Convertir HEIC a JPEG (95%)", style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    text = "Android no escribe EXIF directo en HEIC. Convertir a JPEG garantiza que Google Photos lea la fecha exacta.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = config.convertHeicToJpeg,
-                                onCheckedChange = { checked ->
-                                    onUpdateConfig { it.copy(convertHeicToJpeg = checked) }
-                                }
-                            )
-                        }
                     }
                 }
             }
