@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -131,7 +130,7 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.themeMode == mode,
                                 onClick = { onUpdateSettings { it.copy(themeMode = mode) } },
-                                shape = SegmentedButtonDefaults.itemShape(idx, ThemeMode.entries.size),
+                                shape = SegmentedButtonDefaults.itemShape(index = idx, count = ThemeMode.entries.size, baseShape = RoundedCornerShape(JaptTokens.ControlRadius)),
                                 icon = {}
                             ) {
                                 Text(mode.label, maxLines = 1, softWrap = false)
@@ -187,7 +186,7 @@ fun SettingsScreen(
                         value = settings.copyFolderName,
                         onValueChange = { txt -> onUpdateSettings { it.copy(copyFolderName = txt) } },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(JaptTokens.CardRadius),
                         placeholder = { Text("FrameDate") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -197,7 +196,7 @@ fun SettingsScreen(
                         value = settings.copyFilePrefix,
                         onValueChange = { txt -> onUpdateSettings { it.copy(copyFilePrefix = txt) } },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(JaptTokens.CardRadius),
                         placeholder = { Text("fixed_ (déjalo vacío para no agregar prefijo)") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -225,7 +224,7 @@ fun SettingsScreen(
                                     selected = settings.renameTemplate == preset,
                                     onClick = { onUpdateSettings { it.copy(renameTemplate = preset) } },
                                     label = { Text(preset.label) },
-                                    shape = CircleShape
+                                    shape = RoundedCornerShape(JaptTokens.ControlRadius)
                                 )
                             }
                         }
@@ -265,7 +264,7 @@ fun SettingsScreen(
                                     selected = settings.heicJpegQuality == q,
                                     onClick = { onUpdateSettings { it.copy(heicJpegQuality = q) } },
                                     label = { Text("$q%") },
-                                    shape = CircleShape
+                                    shape = RoundedCornerShape(JaptTokens.ControlRadius)
                                 )
                             }
                         }
@@ -297,7 +296,7 @@ fun SettingsScreen(
                                 selected = settings.fixedDateIncrementSeconds == sec,
                                 onClick = { onUpdateSettings { it.copy(fixedDateIncrementSeconds = sec) } },
                                 label = { Text(label) },
-                                shape = CircleShape
+                                shape = RoundedCornerShape(JaptTokens.ControlRadius)
                             )
                         }
                     }
@@ -312,7 +311,7 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.folderSortOrder == order,
                                 onClick = { onUpdateSettings { it.copy(folderSortOrder = order) } },
-                                shape = SegmentedButtonDefaults.itemShape(idx, FolderSortOrder.entries.size),
+                                shape = SegmentedButtonDefaults.itemShape(index = idx, count = FolderSortOrder.entries.size, baseShape = RoundedCornerShape(JaptTokens.ControlRadius)),
                                 icon = {}
                             ) {
                                 Text(order.label, maxLines = 1, softWrap = false)
@@ -331,7 +330,7 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = settings.defaultFileViewMode == mode,
                                 onClick = { onUpdateSettings { it.copy(defaultFileViewMode = mode) } },
-                                shape = SegmentedButtonDefaults.itemShape(idx, modes.size),
+                                shape = SegmentedButtonDefaults.itemShape(index = idx, count = modes.size, baseShape = RoundedCornerShape(JaptTokens.ControlRadius)),
                                 icon = {}
                             ) {
                                 Text(label, maxLines = 1, softWrap = false)
@@ -472,7 +471,7 @@ fun SettingsScreen(
         ModalBottomSheet(
             onDismissRequest = { showHowToSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = RoundedCornerShape(topStart = JaptTokens.CardRadius, topEnd = JaptTokens.CardRadius),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -355,7 +354,7 @@ fun BatchEditorScreen(
             if (copyOnlyFormats.isNotEmpty() && config.overwriteOriginals) {
                 val formatList = copyOnlyFormats.joinToString(", ") { it.badge }
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(JaptTokens.CardRadius),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer
                     )
@@ -541,7 +540,7 @@ fun BatchEditorScreen(
                         ) {
                             activeChangeBadges.forEach { badge ->
                                 Surface(
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(JaptTokens.ControlRadius),
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
                                 ) {
                                     Text(
@@ -614,7 +613,7 @@ fun BatchEditorScreen(
                                 )
                                 Surface(
                                     onClick = { onInspectItem(item) },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(JaptTokens.CardRadius),
                                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
                                 ) {
                                     Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
@@ -707,7 +706,7 @@ fun BatchEditorScreen(
                                     )
                                 }
                             } else null,
-                            shape = CircleShape
+                            shape = RoundedCornerShape(JaptTokens.ControlRadius)
                         )
                     }
                     AssistChip(
@@ -723,7 +722,7 @@ fun BatchEditorScreen(
                             )
                         },
                         label = { Text("Guardar", maxLines = 1, softWrap = false) },
-                        shape = CircleShape
+                        shape = RoundedCornerShape(JaptTokens.ControlRadius)
                     )
                 }
             }
@@ -744,7 +743,7 @@ fun BatchEditorScreen(
                         SegmentedButton(
                             selected = config.dateMode == mode,
                             onClick = { onUpdateConfig { it.copy(dateMode = mode) } },
-                            shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size, baseShape = RoundedCornerShape(JaptTokens.ControlRadius)),
                             icon = {}
                         ) {
                             Text(
@@ -812,7 +811,7 @@ fun BatchEditorScreen(
                         Spacer(Modifier.height(10.dp))
                         OutlinedButton(
                             onClick = onSyncWithReferencePhoto,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(JaptTokens.ControlRadius),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
@@ -831,7 +830,7 @@ fun BatchEditorScreen(
                         ) {
                             OutlinedButton(
                                 onClick = { showDatePicker = true },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
@@ -842,7 +841,7 @@ fun BatchEditorScreen(
                             }
                             OutlinedButton(
                                 onClick = { showTimePicker = true },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
@@ -932,14 +931,14 @@ fun BatchEditorScreen(
                         selected = config.customTimezoneOffset == null,
                         onClick = { onUpdateConfig { it.copy(customTimezoneOffset = null) } },
                         label = { Text("Sin cambio", maxLines = 1, softWrap = false) },
-                        shape = CircleShape
+                        shape = RoundedCornerShape(JaptTokens.ControlRadius)
                     )
                     dev.japt.framedate.domain.TimezoneOffsetCalculator.commonPresets.forEach { preset ->
                         FilterChip(
                             selected = config.customTimezoneOffset == preset.offset,
                             onClick = { onUpdateConfig { it.copy(customTimezoneOffset = preset.offset) } },
                             label = { Text("${preset.label} (${preset.offset})", maxLines = 1, softWrap = false) },
-                            shape = CircleShape
+                            shape = RoundedCornerShape(JaptTokens.ControlRadius)
                         )
                     }
                 }
@@ -969,7 +968,7 @@ fun BatchEditorScreen(
                         SegmentedButton(
                             selected = config.gpsMode == mode,
                             onClick = { onUpdateConfig { it.copy(gpsMode = mode) } },
-                            shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size, baseShape = RoundedCornerShape(JaptTokens.ControlRadius)),
                             icon = {}
                         ) {
                             Text(label, maxLines = 1, softWrap = false)
@@ -990,12 +989,12 @@ fun BatchEditorScreen(
                             label = { Text("Buscar lugar por nombre") },
                             placeholder = { Text("Ej. Ciudad de México") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(JaptTokens.CardRadius),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedButton(
                             onClick = { onSearchPlace(placeSearchInput) },
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(JaptTokens.ControlRadius),
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Search, contentDescription = "Buscar lugar", modifier = Modifier.size(18.dp))
@@ -1014,7 +1013,7 @@ fun BatchEditorScreen(
                             label = { Text("Pegar coords o link Maps") },
                             placeholder = { Text("19.4326, -99.1332") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(JaptTokens.CardRadius),
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedButton(
@@ -1023,7 +1022,7 @@ fun BatchEditorScreen(
                                     pasteInput = ""
                                 }
                             },
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(JaptTokens.ControlRadius),
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Usar")
@@ -1050,7 +1049,7 @@ fun BatchEditorScreen(
                                 { Text("Rango -90 a 90") }
                             } else null,
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(JaptTokens.CardRadius),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
                         )
@@ -1067,7 +1066,7 @@ fun BatchEditorScreen(
                                 { Text("Rango -180 a 180") }
                             } else null,
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(JaptTokens.CardRadius),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.weight(1f)
                         )
@@ -1076,7 +1075,7 @@ fun BatchEditorScreen(
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = onUseCurrentLocation,
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(JaptTokens.ControlRadius),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
@@ -1128,7 +1127,7 @@ fun BatchEditorScreen(
                         onValueChange = { txt -> onUpdateConfig { it.copy(description = txt) } },
                         label = { Text("Descripción o título") },
                         placeholder = { Text("Ej. Sesión de fotos familia 2026") },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(JaptTokens.CardRadius),
                         minLines = 2,
                         maxLines = 4,
                         modifier = Modifier.fillMaxWidth()
@@ -1157,7 +1156,7 @@ fun BatchEditorScreen(
                         label = { Text("Autor / Fotógrafo (Artist)") },
                         placeholder = { Text("Ej. Estudio Fotográfico") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(JaptTokens.CardRadius),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
@@ -1167,7 +1166,7 @@ fun BatchEditorScreen(
                         label = { Text("Copyright") },
                         placeholder = { Text("Ej. © 2026 Todos los derechos reservados") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(JaptTokens.CardRadius),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1305,7 +1304,7 @@ fun BatchEditorScreen(
         ModalBottomSheet(
             onDismissRequest = { inspectedItem = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = RoundedCornerShape(topStart = JaptTokens.CardRadius, topEnd = JaptTokens.CardRadius),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(
@@ -1357,7 +1356,7 @@ fun BatchEditorScreen(
                     label = { Text("Nombre del preset") },
                     placeholder = { Text("Ej. Cámara vieja +1 año") },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(JaptTokens.CardRadius),
                     modifier = Modifier.fillMaxWidth()
                 )
             },

@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -296,7 +295,7 @@ fun GalleryScreen(
                     // Android 14+ partial gallery access notice with 1-tap Manage button
                     if (uiState.hasPartialGalleryAccess && !isInsideFolder) {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(JaptTokens.CardRadius),
                             color = MaterialTheme.colorScheme.tertiaryContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -323,7 +322,7 @@ fun GalleryScreen(
                     val undoSnap = uiState.lastUndoSnapshot
                     if (undoSnap != null && !isInsideFolder) {
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(JaptTokens.CardRadius),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -395,7 +394,7 @@ fun GalleryScreen(
                             Spacer(Modifier.width(4.dp))
                             FilledTonalButton(
                                 onClick = { onEditEntireFolder(openedFolder) },
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                             ) {
                                 Icon(
@@ -412,7 +411,7 @@ fun GalleryScreen(
                     // Contextual explanation when "Revisar" health filter is active
                     if (uiState.filter == MediaFilter.ISSUES) {
                         Surface(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(JaptTokens.CardRadius),
                             color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -524,7 +523,7 @@ fun GalleryScreen(
         ModalBottomSheet(
             onDismissRequest = { showImportSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = RoundedCornerShape(topStart = JaptTokens.CardRadius, topEnd = JaptTokens.CardRadius),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(
@@ -549,7 +548,7 @@ fun GalleryScreen(
                 Spacer(Modifier.height(2.dp))
 
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(JaptTokens.CardRadius),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Column {
@@ -561,7 +560,7 @@ fun GalleryScreen(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             leadingContent = {
                                 Surface(
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(JaptTokens.ControlRadius),
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     modifier = Modifier.size(44.dp)
                                 ) {
@@ -589,7 +588,7 @@ fun GalleryScreen(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             leadingContent = {
                                 Surface(
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(JaptTokens.ControlRadius),
                                     color = MaterialTheme.colorScheme.secondaryContainer,
                                     modifier = Modifier.size(44.dp)
                                 ) {
@@ -646,7 +645,7 @@ private fun OneUiFloatingNavDock(
             )
             Surface(
                 onClick = onImportClick,
-                shape = CircleShape,
+                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.heightIn(min = 44.dp)
@@ -712,7 +711,7 @@ private fun OneUiSelectionFloatingBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(JaptTokens.CardRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 6.dp,
         shadowElevation = 10.dp
@@ -737,7 +736,7 @@ private fun OneUiSelectionFloatingBar(
             }
             Button(
                 onClick = onEditBatch,
-                shape = CircleShape,
+                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                 modifier = Modifier.heightIn(min = 48.dp),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
             ) {
@@ -757,7 +756,7 @@ private fun OneUiSearchPill(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = CircleShape,
+        shape = RoundedCornerShape(JaptTokens.ControlRadius),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -884,7 +883,7 @@ private fun FolderRowContent(
         Box(
             modifier = Modifier
                 .size(60.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(JaptTokens.CardRadius))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         ) {
             AsyncImage(
@@ -932,7 +931,7 @@ private fun FolderRowContent(
 
         FilledTonalButton(
             onClick = onEditAll,
-            shape = CircleShape,
+            shape = RoundedCornerShape(JaptTokens.ControlRadius),
             modifier = Modifier.heightIn(min = 40.dp),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
         ) {
@@ -988,7 +987,7 @@ private fun OneUiFilesGroupedList(
                         Box(
                             modifier = Modifier
                                 .size(54.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(JaptTokens.CardRadius))
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         ) {
                             AsyncImage(
@@ -1004,7 +1003,7 @@ private fun OneUiFilesGroupedList(
                             )
                             Surface(
                                 color = Color.Black.copy(alpha = 0.68f),
-                                shape = RoundedCornerShape(6.dp),
+                                shape = RoundedCornerShape(JaptTokens.BadgeRadius),
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .padding(3.dp)
@@ -1151,10 +1150,10 @@ private fun MediaGridTile(
     Box(
         modifier = Modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(JaptTokens.CardRadius))
             .border(
                 border = BorderStroke(if (selected) 3.dp else 0.dp, borderColor),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(JaptTokens.CardRadius)
             )
             .clickable(onClick = onClick)
     ) {
@@ -1180,7 +1179,7 @@ private fun MediaGridTile(
 
         Surface(
             color = Color.Black.copy(alpha = 0.65f),
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(JaptTokens.BadgeRadius),
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(6.dp)
@@ -1199,12 +1198,12 @@ private fun MediaGridTile(
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
                 .size(24.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(JaptTokens.ControlRadius))
                 .background(
                     if (selected) MaterialTheme.colorScheme.primary
                     else Color.Black.copy(alpha = 0.38f)
                 )
-                .border(1.5.dp, Color.White, CircleShape),
+                .border(1.5.dp, Color.White, RoundedCornerShape(JaptTokens.ControlRadius)),
             contentAlignment = Alignment.Center
         ) {
             if (selected) {
@@ -1220,7 +1219,7 @@ private fun MediaGridTile(
         if (item.kind == MediaKind.VIDEO) {
             Surface(
                 color = Color.Black.copy(alpha = 0.68f),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(JaptTokens.BadgeRadius),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(6.dp)
@@ -1273,11 +1272,11 @@ private fun EmptyMediaState(
             )
             Spacer(Modifier.height(14.dp))
             if (hasSearch) {
-                FilledTonalButton(onClick = onClearSearch, shape = CircleShape) {
+                FilledTonalButton(onClick = onClearSearch, shape = RoundedCornerShape(JaptTokens.ControlRadius)) {
                     Text("Limpiar búsqueda")
                 }
             } else {
-                FilledTonalButton(onClick = onImportFolder, shape = CircleShape) {
+                FilledTonalButton(onClick = onImportFolder, shape = RoundedCornerShape(JaptTokens.ControlRadius)) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Abrir carpeta del sistema")
@@ -1301,7 +1300,7 @@ private fun PermissionPlaceholder(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            shape = CircleShape,
+            shape = RoundedCornerShape(JaptTokens.ControlRadius),
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.size(72.dp)
         ) {
@@ -1329,7 +1328,7 @@ private fun PermissionPlaceholder(
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = onRequestPermission,
-            shape = CircleShape,
+            shape = RoundedCornerShape(JaptTokens.ControlRadius),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
@@ -1343,7 +1342,7 @@ private fun PermissionPlaceholder(
         ) {
             OutlinedButton(
                 onClick = onImportFolder,
-                shape = CircleShape,
+                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
@@ -1352,7 +1351,7 @@ private fun PermissionPlaceholder(
             }
             OutlinedButton(
                 onClick = onImportFiles,
-                shape = CircleShape,
+                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
