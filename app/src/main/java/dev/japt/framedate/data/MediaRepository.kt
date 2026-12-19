@@ -267,9 +267,13 @@ class MediaRepository(private val context: Context) {
 
                 val format = MediaFormat.fromMimeAndName(mime, name)
                 val isImage = mime.startsWith("image/") || format in listOf(
-                    MediaFormat.JPEG, MediaFormat.PNG, MediaFormat.WEBP, MediaFormat.HEIC
+                    MediaFormat.JPEG, MediaFormat.PNG, MediaFormat.WEBP, MediaFormat.DNG,
+                    MediaFormat.HEIC, MediaFormat.AVIF, MediaFormat.GIF, MediaFormat.BMP, MediaFormat.TIFF
                 )
-                val isVideo = mime.startsWith("video/") || format in listOf(MediaFormat.MP4, MediaFormat.MOV)
+                val isVideo = mime.startsWith("video/") || format in listOf(
+                    MediaFormat.MP4, MediaFormat.MOV, MediaFormat.THREE_GP,
+                    MediaFormat.MKV, MediaFormat.WEBM, MediaFormat.AVI
+                )
                 if (!isImage && !isVideo) continue
 
                 val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
@@ -517,7 +521,7 @@ class MediaRepository(private val context: Context) {
                     persistModifiedFile(item, tempIn, targetDateMillis, config, sequenceIndex)
                 }
 
-                item.kind == MediaKind.VIDEO && (item.format == MediaFormat.MP4 || item.format == MediaFormat.MOV) -> {
+                item.kind == MediaKind.VIDEO && item.format.isIsoBmffVideo -> {
                     val effectiveGpsMode = if (config.stripPrivacyMetadata && config.gpsMode == dev.japt.framedate.domain.model.GpsEditMode.UNCHANGED) {
                         dev.japt.framedate.domain.model.GpsEditMode.CLEAR
                     } else {
@@ -533,6 +537,48 @@ class MediaRepository(private val context: Context) {
                         description = if (config.editDescription) config.description else ""
                     )
                     persistModifiedFile(item, tempIn, targetDateMillis, config, sequenceIndex)
+                }
+
+                item.format in listOf(
+                    MediaFormat.GIF, MediaFormat.AVIF, MediaFormat.BMP, MediaFormat.TIFF,
+                    MediaFormat.MKV, MediaFormat.WEBM, MediaFormat.AVI
+                ) -> {
+                    val effectiveDate = targetDateMillis ?: item.effectiveDateMillis
+                    if (config.overwriteOriginals) {
+                        if (targetDateMillis != null && !item.isFromSaf) {
+                            updateMediaStoreTimestamps(item.uri, targetDateMillis)
+                        }
+                        BatchItemResult(
+                            item = item,
+                            success = true,
+                            message = "Fecha actualizada en MediaStore (${item.format.badge} no soporta escritura EXIF/MP4 in-place)",
+                            newDateMillis = targetDateMillis
+                        )
+                    } else {
+                        val folderName = SettingsRepository.sanitizeFolderName(config.copyFolderName)
+                        val outName = buildCopyDisplayName(
+                            originalName = item.displayName,
+                            kind = item.kind,
+                            effectiveDateMillis = effectiveDate,
+                            config = config,
+                            sequenceIndex = sequenceIndex
+                        )
+                        saveAsNewMediaStoreCopy(
+                            sourceFile = tempIn,
+                            displayName = outName,
+                            mimeType = item.mimeType,
+                            kind = item.kind,
+                            dateTakenMillis = effectiveDate,
+                            folderName = folderName
+                        )
+                        val dir = if (item.kind == MediaKind.IMAGE) "Pictures" else "Movies"
+                        BatchItemResult(
+                            item = item,
+                            success = true,
+                            message = "Copia ${item.format.badge} guardada en $dir/$folderName ($outName)",
+                            newDateMillis = targetDateMillis
+                        )
+                    }
                 }
 
                 else -> {
@@ -723,9 +769,18 @@ class MediaRepository(private val context: Context) {
             lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image/jpeg"
             lower.endsWith(".png") -> "image/png"
             lower.endsWith(".webp") -> "image/webp"
+            lower.endsWith(".dng") -> "image/x-adobe-dng"
             lower.endsWith(".heic") || lower.endsWith(".heif") -> "image/heic"
+            lower.endsWith(".avif") -> "image/avif"
+            lower.endsWith(".gif") -> "image/gif"
+            lower.endsWith(".bmp") -> "image/bmp"
+            lower.endsWith(".tif") || lower.endsWith(".tiff") -> "image/tiff"
             lower.endsWith(".mov") -> "video/quicktime"
+            lower.endsWith(".3gp") || lower.endsWith(".3gpp") -> "video/3gpp"
             lower.endsWith(".mp4") || lower.endsWith(".m4v") -> "video/mp4"
+            lower.endsWith(".mkv") -> "video/x-matroska"
+            lower.endsWith(".webm") -> "video/webm"
+            lower.endsWith(".avi") -> "video/x-msvideo"
             else -> "application/octet-stream"
         }
     }

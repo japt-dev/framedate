@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
@@ -101,6 +102,7 @@ import coil.decode.VideoFrameDecoder
 import coil.request.ImageRequest
 import dev.japt.framedate.R
 import dev.japt.framedate.domain.DateCalculator
+import dev.japt.framedate.domain.MetadataHealthAnalyzer
 import dev.japt.framedate.domain.model.MediaItem
 import dev.japt.framedate.domain.model.MediaKind
 import dev.japt.framedate.ui.BrowseTab
@@ -360,6 +362,9 @@ fun GalleryScreen(
                     }
 
                     // Compact filter row + 1-tap Edit Folder pill when inside a folder
+                    val issueCount = remember(uiState.allMedia) {
+                        uiState.allMedia.count { MetadataHealthAnalyzer.analyze(it) != null }
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -369,10 +374,15 @@ fun GalleryScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         MediaFilter.entries.forEach { filter ->
+                            val chipLabel = if (filter == MediaFilter.ISSUES && issueCount > 0) {
+                                "${filter.label} ($issueCount)"
+                            } else {
+                                filter.label
+                            }
                             FilterChip(
                                 selected = uiState.filter == filter,
                                 onClick = { onFilterChange(filter) },
-                                label = { Text(filter.label) },
+                                label = { Text(chipLabel, maxLines = 1, softWrap = false) },
                                 shape = CircleShape
                             )
                         }
@@ -390,6 +400,39 @@ fun GalleryScreen(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text("Editar los ${uiState.visibleFiles.size}")
+                            }
+                        }
+                    }
+
+                    // Contextual explanation when "Revisar" health filter is active
+                    if (uiState.filter == MediaFilter.ISSUES) {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.WarningAmber,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (issueCount > 0) {
+                                        "Detectamos fechas futuras, sin fecha válida o que no coinciden con el nombre del archivo."
+                                    } else {
+                                        "¡Todo en orden! Todas tus fotos y videos tienen fechas consistentes."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
                             }
                         }
                     }
@@ -423,6 +466,7 @@ fun GalleryScreen(
                                 items = uiState.visibleFiles,
                                 selectedIds = uiState.selectedIds,
                                 imageLoader = imageLoader,
+                                showIssueReason = uiState.filter == MediaFilter.ISSUES,
                                 onToggleSelect = onToggleSelect,
                                 onInspectFile = onInspectFile
                             )
@@ -901,6 +945,7 @@ private fun OneUiFilesGroupedList(
     items: List<MediaItem>,
     selectedIds: Set<Long>,
     imageLoader: ImageLoader,
+    showIssueReason: Boolean = false,
     onToggleSelect: (Long) -> Unit,
     onInspectFile: (MediaItem) -> Unit
 ) {
@@ -991,6 +1036,17 @@ private fun OneUiFilesGroupedList(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
+                            if (showIssueReason) {
+                                val issue = MetadataHealthAnalyzer.analyze(item)
+                                if (issue != null) {
+                                    Text(
+                                        text = issue.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.tertiary
+                                    )
+                                }
+                            }
                         }
 
                         IconButton(onClick = { onInspectFile(item) }) {

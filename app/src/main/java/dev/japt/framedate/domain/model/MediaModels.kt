@@ -13,10 +13,22 @@ enum class MediaFormat(val badge: String, val supportsInPlaceExif: Boolean) {
     JPEG("JPG", true),
     PNG("PNG", true),
     WEBP("WEBP", true),
+    DNG("DNG", true),
     HEIC("HEIC", false),
+    AVIF("AVIF", false),
+    GIF("GIF", false),
+    BMP("BMP", false),
+    TIFF("TIFF", false),
     MP4("MP4", true),
     MOV("MOV", true),
+    THREE_GP("3GP", true),
+    MKV("MKV", false),
+    WEBM("WEBM", false),
+    AVI("AVI", false),
     OTHER("FILE", false);
+
+    val isIsoBmffVideo: Boolean
+        get() = this == MP4 || this == MOV || this == THREE_GP
 
     companion object {
         fun fromMimeAndName(mimeType: String?, displayName: String?): MediaFormat {
@@ -26,9 +38,18 @@ enum class MediaFormat(val badge: String, val supportsInPlaceExif: Boolean) {
                 mime.contains("jpeg") || mime.contains("jpg") || name.endsWith(".jpg") || name.endsWith(".jpeg") -> JPEG
                 mime.contains("png") || name.endsWith(".png") -> PNG
                 mime.contains("webp") || name.endsWith(".webp") -> WEBP
+                mime.contains("dng") || mime.contains("adobe-dng") || name.endsWith(".dng") -> DNG
                 mime.contains("heic") || mime.contains("heif") || name.endsWith(".heic") || name.endsWith(".heif") -> HEIC
+                mime.contains("avif") || name.endsWith(".avif") -> AVIF
+                mime.contains("gif") || name.endsWith(".gif") -> GIF
+                mime.contains("bmp") || name.endsWith(".bmp") -> BMP
+                mime.contains("tiff") || name.endsWith(".tif") || name.endsWith(".tiff") -> TIFF
                 mime.contains("quicktime") || name.endsWith(".mov") -> MOV
+                mime.contains("3gpp") || mime.contains("3gp") || name.endsWith(".3gp") || name.endsWith(".3gpp") -> THREE_GP
                 mime.contains("mp4") || mime.contains("m4v") || name.endsWith(".mp4") || name.endsWith(".m4v") -> MP4
+                mime.contains("matroska") || name.endsWith(".mkv") -> MKV
+                mime.contains("webm") || name.endsWith(".webm") -> WEBM
+                mime.contains("msvideo") || mime.contains("avi") || name.endsWith(".avi") -> AVI
                 else -> OTHER
             }
         }
