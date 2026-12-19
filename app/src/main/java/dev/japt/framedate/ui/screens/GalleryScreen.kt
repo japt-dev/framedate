@@ -110,9 +110,13 @@ import dev.japt.framedate.ui.FileViewMode
 import dev.japt.framedate.ui.FolderSummary
 import dev.japt.framedate.ui.MediaFilter
 import dev.japt.framedate.ui.FrameDateUiState
+import dev.japt.framedate.ui.theme.JaptTokens
+import dev.japt.framedate.ui.theme.JaptWordmark
+import dev.japt.framedate.ui.theme.JetBrainsMonoFamily
+import dev.japt.framedate.ui.theme.japtGridBorder
 import java.util.Locale
 
-private val OneUiGroupRadius = 26.dp
+private val OneUiGroupRadius = JaptTokens.CardRadius
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -200,27 +204,28 @@ fun GalleryScreen(
                     },
                     title = {
                         Column {
-                            Text(
-                                text = when {
-                                    isInsideFolder -> openedFolder.substringAfterLast('/')
-                                    uiState.browseTab == BrowseTab.FOLDERS -> "FrameDate"
-                                    else -> "Archivos"
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                fontWeight = FontWeight.Bold
-                            )
+                            if (!isInsideFolder && uiState.browseTab == BrowseTab.FOLDERS) {
+                                JaptWordmark(text = "FRAMEDATE", fontSizeSp = 26f)
+                            } else {
+                                Text(
+                                    text = if (isInsideFolder) openedFolder.substringAfterLast('/') else "Archivos",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                             val subtitle = when {
                                 isInsideFolder -> "/$openedFolder"
                                 uiState.hasGalleryPermission && uiState.browseTab == BrowseTab.FOLDERS ->
                                     "${uiState.folders.size} carpetas · ${uiState.kindFilteredMedia.size} archivos"
                                 uiState.hasGalleryPermission ->
                                     "${uiState.visibleFiles.size} archivos multimedia"
-                                else -> "Editor de metadatos en lote"
+                                else -> "JAPT // BATCH METADATA"
                             }
                             Text(
                                 text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = JetBrainsMonoFamily,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -383,7 +388,7 @@ fun GalleryScreen(
                                 selected = uiState.filter == filter,
                                 onClick = { onFilterChange(filter) },
                                 label = { Text(chipLabel, maxLines = 1, softWrap = false) },
-                                shape = CircleShape
+                                shape = RoundedCornerShape(JaptTokens.ControlRadius)
                             )
                         }
                         if (isInsideFolder && uiState.visibleFiles.isNotEmpty()) {
@@ -616,10 +621,11 @@ private fun OneUiFloatingNavDock(
 ) {
     Surface(
         modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp
+        shape = RoundedCornerShape(JaptTokens.CardRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = japtGridBorder(),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
@@ -676,7 +682,7 @@ private fun DockPillItem(
 
     Surface(
         onClick = onClick,
-        shape = CircleShape,
+        shape = RoundedCornerShape(JaptTokens.ControlRadius),
         color = bg,
         contentColor = fg,
         modifier = Modifier.heightIn(min = 44.dp)

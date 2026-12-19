@@ -45,6 +45,10 @@ import androidx.compose.ui.unit.dp
 import dev.japt.framedate.domain.BatchReportFormatter
 import dev.japt.framedate.domain.DateCalculator
 import dev.japt.framedate.domain.model.BatchItemResult
+import dev.japt.framedate.ui.theme.JaptPrefixLabel
+import dev.japt.framedate.ui.theme.JaptTokens
+import dev.japt.framedate.ui.theme.JetBrainsMonoFamily
+import dev.japt.framedate.ui.theme.japtGridBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,8 +74,8 @@ fun ResultsScreen(
         },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 4.dp
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = japtGridBorder()
             ) {
                 Column(
                     modifier = Modifier
@@ -83,7 +87,7 @@ fun ResultsScreen(
                     if (canUndo) {
                         OutlinedButton(
                             onClick = onUndoLastBatch,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(JaptTokens.ControlRadius),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
@@ -104,7 +108,7 @@ fun ResultsScreen(
                                 }
                                 context.startActivity(Intent.createChooser(sendIntent, "Compartir reporte CSV"))
                             },
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(JaptTokens.ControlRadius),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
@@ -116,7 +120,7 @@ fun ResultsScreen(
                     }
                     Button(
                         onClick = onDone,
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(JaptTokens.ControlRadius),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 54.dp)
@@ -136,10 +140,11 @@ fun ResultsScreen(
         ) {
             item {
                 Card(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(JaptTokens.CardRadius),
+                    border = japtGridBorder(),
                     colors = CardDefaults.cardColors(
                         containerColor = if (failureCount == 0) {
-                            MaterialTheme.colorScheme.primaryContainer
+                            MaterialTheme.colorScheme.surfaceContainerLow
                         } else {
                             MaterialTheme.colorScheme.errorContainer
                         }
@@ -152,15 +157,20 @@ fun ResultsScreen(
                         Icon(
                             imageVector = if (failureCount == 0) Icons.Default.CheckCircle else Icons.Default.Error,
                             contentDescription = null,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(32.dp),
                             tint = if (failureCount == 0) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.error
+                                JaptTokens.Crimson
                             }
                         )
                         Spacer(Modifier.width(14.dp))
                         Column {
+                            JaptPrefixLabel(
+                                prefix = if (failureCount == 0) "OK" else "WARN",
+                                label = if (failureCount == 0) "BATCH COMPLETADO" else "REVISAR ERRORES"
+                            )
+                            Spacer(Modifier.height(4.dp))
                             Text(
                                 text = if (failureCount == 0) {
                                     "¡Listo! $successCount de ${results.size} actualizados"
@@ -173,7 +183,8 @@ fun ResultsScreen(
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = "Ya puedes subir estos archivos a Google Photos con sus fechas corregidas.",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -182,7 +193,8 @@ fun ResultsScreen(
 
             items(results, key = { it.item.id }) { res ->
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(JaptTokens.CardRadius),
+                    border = japtGridBorder(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -222,7 +234,8 @@ fun ResultsScreen(
                             res.newDateMillis?.let { newDate ->
                                 Text(
                                     text = "Nueva fecha: ${DateCalculator.formatDisplayDate(newDate)}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = JetBrainsMonoFamily,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Medium
                                 )

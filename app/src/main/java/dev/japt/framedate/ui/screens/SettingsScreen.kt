@@ -65,6 +65,11 @@ import dev.japt.framedate.domain.FilenameTemplateFormatter
 import dev.japt.framedate.domain.FilenameTemplatePreset
 import dev.japt.framedate.domain.model.MediaKind
 import dev.japt.framedate.ui.FileViewMode
+import dev.japt.framedate.ui.theme.JaptMarkIcon
+import dev.japt.framedate.ui.theme.JaptPrefixLabel
+import dev.japt.framedate.ui.theme.JaptTokens
+import dev.japt.framedate.ui.theme.JetBrainsMonoFamily
+import dev.japt.framedate.ui.theme.japtGridBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -116,8 +121,8 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 1. Appearance (Material You + One UI)
-            SettingsGroup(title = "Apariencia (Material You + One UI)") {
+            // 1. Appearance (JAPT Swiss + optional Material You)
+            SettingsGroup(title = "01 // APARIENCIA") {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Tema", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(10.dp))
@@ -139,7 +144,7 @@ fun SettingsScreen(
                     SettingsDivider()
                     SettingsSwitchRow(
                         title = "Color dinámico (Material You)",
-                        subtitle = "Adapta los acentos al fondo de pantalla del sistema",
+                        subtitle = "Desactivado usa el tema oficial JAPT Swiss; activado adopta tu fondo de pantalla",
                         checked = settings.useDynamicColor,
                         onCheckedChange = { v -> onUpdateSettings { it.copy(useDynamicColor = v) } }
                     )
@@ -148,14 +153,14 @@ fun SettingsScreen(
                 SettingsDivider()
                 SettingsSwitchRow(
                     title = "Negro AMOLED puro",
-                    subtitle = "Usa #000000 en modo oscuro estilo One UI (ahorra batería)",
+                    subtitle = "Usa #000000 en lugar de Carbon Matte (#0C0C0E)",
                     checked = settings.amoledBlack,
                     onCheckedChange = { v -> onUpdateSettings { it.copy(amoledBlack = v) } }
                 )
             }
 
             // 2. Save & Export Workflow (Lightroom / ExifToolGUI / XnView MP style)
-            SettingsGroup(title = "Guardado y exportación") {
+            SettingsGroup(title = "02 // GUARDADO Y EXPORTACIÓN") {
                 SettingsSwitchRow(
                     title = "Sobrescribir originales por defecto",
                     subtitle = if (settings.defaultOverwriteOriginals) {
@@ -269,7 +274,7 @@ fun SettingsScreen(
             }
 
             // 3. Date, Time & Browsing (DigiKam / Bridge style)
-            SettingsGroup(title = "Fechas y navegación") {
+            SettingsGroup(title = "03 // FECHAS Y NAVEGACIÓN") {
                 SettingsSwitchRow(
                     title = "Formato de 24 horas",
                     subtitle = if (settings.use24HourFormat) "Ejemplo: 18/12/2026 14:30:00" else "Ejemplo: 18/12/2026 02:30:00 PM",
@@ -345,18 +350,26 @@ fun SettingsScreen(
             }
 
             // 4. About & Privacy (Play Store requirement)
-            SettingsGroup(title = stringResource(R.string.about_title)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "FrameDate v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "${BuildConfig.APPLICATION_ID} · ${stringResource(R.string.about_offline_badge)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            SettingsGroup(title = "04 // ACERCA DE") {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    JaptMarkIcon(size = 32.dp)
+                    Column {
+                        Text(
+                            text = "JAPT // FrameDate v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "${BuildConfig.APPLICATION_ID} · ${stringResource(R.string.about_offline_badge)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = JetBrainsMonoFamily,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 SettingsDivider()
                 Row(
@@ -442,7 +455,7 @@ fun SettingsScreen(
             // Reset button
             OutlinedButton(
                 onClick = onResetDefaults,
-                shape = CircleShape,
+                shape = RoundedCornerShape(JaptTokens.ControlRadius),
                 contentPadding = PaddingValues(vertical = 12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -500,8 +513,9 @@ fun SettingsScreen(
 @Composable
 private fun HowToTipCard(title: String, body: String) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = RoundedCornerShape(JaptTokens.CardRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = japtGridBorder()
     ) {
         Column(
             modifier = Modifier
@@ -530,15 +544,25 @@ private fun SettingsGroup(
     content: @Composable () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        )
+        val parts = title.split(" // ", limit = 2)
+        if (parts.size == 2) {
+            JaptPrefixLabel(
+                prefix = parts[0],
+                label = parts[1],
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        } else {
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
         Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            shape = RoundedCornerShape(JaptTokens.CardRadius),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = japtGridBorder()
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 content()

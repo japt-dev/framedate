@@ -113,6 +113,10 @@ import dev.japt.framedate.domain.model.GpsEditMode
 import dev.japt.framedate.domain.model.MediaFormat
 import dev.japt.framedate.domain.model.MediaItem
 import dev.japt.framedate.ui.FrameDateUiState
+import dev.japt.framedate.ui.theme.JaptPrefixLabel
+import dev.japt.framedate.ui.theme.JaptTokens
+import dev.japt.framedate.ui.theme.JetBrainsMonoFamily
+import dev.japt.framedate.ui.theme.japtGridBorder
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -259,8 +263,8 @@ fun BatchEditorScreen(
         },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 4.dp
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = japtGridBorder()
             ) {
                 Column(
                     modifier = Modifier
@@ -318,7 +322,7 @@ fun BatchEditorScreen(
                     Button(
                         onClick = onApplyBatch,
                         enabled = config.hasAnyChange && !uiState.isApplyingBatch && !uiState.isEnrichingMetadata,
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(JaptTokens.ControlRadius),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 54.dp)
@@ -396,12 +400,13 @@ fun BatchEditorScreen(
                 }
             }
 
-            // 1. Hero Before -> After Summary Card (Material You primaryContainer + One UI 26dp)
+            // 1. Hero Before -> After Summary Card (JAPT Swiss 4dp + 1dp border + JetBrains Mono dates)
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 ),
-                shape = RoundedCornerShape(26.dp)
+                border = japtGridBorder(),
+                shape = RoundedCornerShape(JaptTokens.CardRadius)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -425,51 +430,49 @@ fun BatchEditorScreen(
                                     contentDescription = firstItem.displayName,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .size(56.dp)
-                                        .clip(RoundedCornerShape(14.dp))
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(JaptTokens.CardRadius))
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = firstItem.displayName,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${firstItem.format.badge} · /${firstItem.folderDisplayPath}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontFamily = JetBrainsMonoFamily,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                         } else {
-                            Text(
-                                text = "Vista previa del lote",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
+                            JaptPrefixLabel(prefix = "01", label = "VISTA PREVIA DEL LOTE")
                         }
                         if (config.dateMode == DateEditMode.SHIFT && !config.shiftDelta.isZero) {
                             Spacer(Modifier.width(8.dp))
                             Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary
+                                shape = RoundedCornerShape(JaptTokens.BadgeRadius),
+                                color = JaptTokens.Crimson
                             ) {
                                 Text(
                                     text = formatShiftBadge(config.shiftDelta),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    fontFamily = JetBrainsMonoFamily,
+                                    color = JaptTokens.TextPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
                         }
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     if (firstItem != null) {
                         Row(
@@ -481,31 +484,33 @@ fun BatchEditorScreen(
                                 Text(
                                     text = "ANTES",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = DateCalculator.formatDisplayDate(firstItem.effectiveDateMillis, config.zoneId, use24h),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontFamily = JetBrainsMonoFamily,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             if (firstTargetDate != null) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    tint = JaptTokens.Crimson
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "DESPUÉS",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         text = DateCalculator.formatDisplayDate(firstTargetDate, config.zoneId, use24h),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontFamily = JetBrainsMonoFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -515,8 +520,9 @@ fun BatchEditorScreen(
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 text = "/${firstItem.folderDisplayPath}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = JetBrainsMonoFamily,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1411,8 +1417,9 @@ private fun TouchFriendlyStepperRow(
     onDelta: (Int) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = RoundedCornerShape(JaptTokens.ControlRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = japtGridBorder()
     ) {
         Row(
             modifier = Modifier
@@ -1440,6 +1447,7 @@ private fun TouchFriendlyStepperRow(
                 Text(
                     text = if (value > 0) "+$value" else value.toString(),
                     style = MaterialTheme.typography.titleMedium,
+                    fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.width(42.dp),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -1465,7 +1473,8 @@ private fun SectionCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        shape = RoundedCornerShape(26.dp)
+        border = japtGridBorder(),
+        shape = RoundedCornerShape(JaptTokens.CardRadius)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1502,7 +1511,8 @@ private fun CollapsibleSectionCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        shape = RoundedCornerShape(26.dp)
+        border = japtGridBorder(),
+        shape = RoundedCornerShape(JaptTokens.CardRadius)
     ) {
         Column {
             Row(

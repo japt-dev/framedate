@@ -18,10 +18,10 @@ enum class FolderSortOrder(val label: String) {
 }
 
 data class AppSettings(
-    // Appearance (Material You + One UI)
+    // Appearance (JAPT Swiss default + optional Material You & AMOLED)
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val useDynamicColor: Boolean = true,
-    val amoledBlack: Boolean = true,
+    val useDynamicColor: Boolean = false,
+    val amoledBlack: Boolean = false,
 
     // Save & Export workflow (inspired by ExifToolGUI / Lightroom / XnView MP)
     val defaultOverwriteOriginals: Boolean = true,
@@ -54,8 +54,8 @@ class SettingsRepository(context: Context) {
 
         return AppSettings(
             themeMode = runCatching { ThemeMode.valueOf(themeName!!) }.getOrDefault(ThemeMode.SYSTEM),
-            useDynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true),
-            amoledBlack = prefs.getBoolean(KEY_AMOLED_BLACK, true),
+            useDynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false),
+            amoledBlack = prefs.getBoolean(KEY_AMOLED_BLACK, false),
             defaultOverwriteOriginals = prefs.getBoolean(KEY_OVERWRITE, true),
             copyFolderName = prefs.getString(KEY_COPY_FOLDER, "FrameDate")?.ifBlank { "FrameDate" } ?: "FrameDate",
             copyFilePrefix = prefs.getString(KEY_COPY_PREFIX, "fixed_") ?: "fixed_",

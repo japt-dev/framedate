@@ -71,6 +71,9 @@ import dev.japt.framedate.domain.FilenameDateParser
 import dev.japt.framedate.domain.MetadataHealthAnalyzer
 import dev.japt.framedate.domain.model.MediaItem
 import dev.japt.framedate.domain.model.MediaKind
+import dev.japt.framedate.ui.theme.JaptTokens
+import dev.japt.framedate.ui.theme.JetBrainsMonoFamily
+import dev.japt.framedate.ui.theme.japtGridBorder
 import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,8 +148,8 @@ fun MetadataDetailScreen(
         },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 4.dp
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = japtGridBorder()
             ) {
                 Row(
                     modifier = Modifier
@@ -162,7 +165,7 @@ fun MetadataDetailScreen(
                             copyToClipboard(context, "FrameDate Metadatos", summary)
                             onShowMessage("Metadatos copiados al portapapeles")
                         },
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(JaptTokens.ControlRadius),
                         modifier = Modifier.heightIn(min = 52.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp)
                     ) {
@@ -172,7 +175,7 @@ fun MetadataDetailScreen(
                     }
                     Button(
                         onClick = onEditItem,
-                        shape = CircleShape,
+                        shape = RoundedCornerShape(JaptTokens.ControlRadius),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 52.dp)
@@ -197,45 +200,51 @@ fun MetadataDetailScreen(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
-            // 1. Visual Preview Card
-            Box(
+            // 1. Visual Preview Card (Swiss 4dp + 1dp border)
+            Surface(
+                shape = RoundedCornerShape(JaptTokens.CardRadius),
+                border = japtGridBorder(),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(220.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(item.uri)
-                        .crossfade(true)
-                        .build(),
-                    imageLoader = imageLoader,
-                    contentDescription = item.displayName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        text = if (item.kind == MediaKind.VIDEO) "VIDEO · ${item.format.badge}" else item.format.badge,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(item.uri)
+                            .crossfade(true)
+                            .build(),
+                        imageLoader = imageLoader,
+                        contentDescription = item.displayName,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
+                    Surface(
+                        shape = RoundedCornerShape(JaptTokens.BadgeRadius),
+                        border = japtGridBorder(),
+                        color = MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                    ) {
+                        Text(
+                            text = if (item.kind == MediaKind.VIDEO) "VIDEO · ${item.format.badge}" else item.format.badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = JetBrainsMonoFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
 
             // 2. Health Issue Alert (when applicable)
             if (healthIssue != null) {
                 Card(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(JaptTokens.CardRadius),
+                    border = japtGridBorder(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer
                     )
@@ -406,7 +415,8 @@ private fun DetailGroupCard(
     content: @Composable () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(JaptTokens.CardRadius),
+        border = japtGridBorder(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -451,7 +461,8 @@ private fun DetailKeyValueRow(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = JetBrainsMonoFamily,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)

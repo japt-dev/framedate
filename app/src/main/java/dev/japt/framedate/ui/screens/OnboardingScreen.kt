@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -38,14 +37,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.japt.framedate.ui.theme.JaptMarkIcon
+import dev.japt.framedate.ui.theme.JaptPrefixLabel
+import dev.japt.framedate.ui.theme.JaptTokens
+import dev.japt.framedate.ui.theme.JaptWordmark
+import dev.japt.framedate.ui.theme.JetBrainsMonoFamily
+import dev.japt.framedate.ui.theme.japtGridBorder
 import kotlinx.coroutines.launch
 
 private data class OnboardingPage(
+    val prefix: String,
+    val tag: String,
     val icon: ImageVector,
     val title: String,
     val body: String,
@@ -58,16 +63,20 @@ fun OnboardingScreen(
 ) {
     val pages = listOf(
         OnboardingPage(
+            prefix = "01",
+            tag = "BATCH ENGINE",
             icon = Icons.Default.EditCalendar,
             title = "Corrige fechas en lote",
             body = "Arregla fotos y videos que llegan con el año o la hora mal antes de subirlos a Google Photos.",
             highlights = listOf(
                 "Desplaza fechas (+1 año, -6 h) conservando el orden",
                 "Sincroniza con una foto de tu celular o lee el nombre",
-                "Compatible con JPG, PNG, WebP, HEIC, MP4 y MOV"
+                "Compatible con JPG, PNG, WebP, DNG, HEIC, MP4 y MOV"
             )
         ),
         OnboardingPage(
+            prefix = "02",
+            tag = "0% LOSS · OFFLINE",
             icon = Icons.Default.VerifiedUser,
             title = "0% pérdida · 100% offline",
             body = "FrameDate solo modifica los metadatos internos sin recomprimir tus fotos ni re-encodar videos.",
@@ -78,6 +87,8 @@ fun OnboardingScreen(
             )
         ),
         OnboardingPage(
+            prefix = "03",
+            tag = "PERMISOS",
             icon = Icons.Default.FolderOpen,
             title = "Acceso a tus carpetas",
             body = "Concede acceso a tu galería para navegar tus carpetas con rutas reales y editar lotes en un toque.",
@@ -100,18 +111,24 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "FrameDate",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    JaptMarkIcon(size = 28.dp)
+                    JaptWordmark(text = "FRAMEDATE", fontSizeSp = 20f)
+                }
                 if (!isLastPage) {
                     TextButton(onClick = onFinish) {
-                        Text("Saltar")
+                        Text(
+                            text = "SALTAR",
+                            fontFamily = JetBrainsMonoFamily,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -121,24 +138,24 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                // One UI pill page indicators
+                // Swiss mechanical progress bars (active bar in surgical crimson)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     repeat(pages.size) { index ->
                         val active = pagerState.currentPage == index
                         Box(
                             modifier = Modifier
-                                .height(8.dp)
-                                .width(if (active) 28.dp else 8.dp)
-                                .clip(CircleShape)
+                                .height(3.dp)
+                                .width(if (active) 32.dp else 12.dp)
+                                .clip(RoundedCornerShape(1.dp))
                                 .background(
-                                    if (active) MaterialTheme.colorScheme.primary
+                                    if (active) JaptTokens.Crimson
                                     else MaterialTheme.colorScheme.outlineVariant
                                 )
                         )
@@ -155,10 +172,10 @@ fun OnboardingScreen(
                             }
                         }
                     },
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(JaptTokens.ControlRadius),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 56.dp),
+                        .heightIn(min = 54.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
                 ) {
                     Text(
@@ -181,73 +198,64 @@ fun OnboardingScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) { pageIdx ->
-            val page = pages[pageIdx]
-            val (containerBg, iconTint) = when (pageIdx) {
-                0 -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-                1 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                else -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-            }
-
-            OnboardingPageContent(
-                page = page,
-                iconContainerColor = containerBg,
-                iconTint = iconTint
-            )
+            OnboardingPageContent(page = pages[pageIdx])
         }
     }
 }
 
 @Composable
 private fun OnboardingPageContent(
-    page: OnboardingPage,
-    iconContainerColor: Color,
-    iconTint: Color
+    page: OnboardingPage
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 20.dp),
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            shape = CircleShape,
-            color = iconContainerColor,
-            modifier = Modifier.size(96.dp)
+            shape = RoundedCornerShape(JaptTokens.CardRadius),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = japtGridBorder(),
+            modifier = Modifier.size(64.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = page.icon,
                     contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(44.dp)
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(22.dp))
+
+        JaptPrefixLabel(prefix = page.prefix, label = page.tag)
+
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
         )
 
         Spacer(Modifier.height(10.dp))
 
         Text(
             text = page.body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(Modifier.height(24.dp))
 
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(JaptTokens.CardRadius),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = japtGridBorder(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -256,23 +264,15 @@ private fun OnboardingPageContent(
             ) {
                 page.highlights.forEach { bullet ->
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                            modifier = Modifier.size(22.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        }
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 7.dp)
+                                .size(6.dp)
+                                .background(JaptTokens.Crimson)
+                        )
                         Text(
                             text = bullet,
                             style = MaterialTheme.typography.bodyMedium,
