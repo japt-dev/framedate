@@ -81,6 +81,7 @@ data class FrameDateUiState(
     val browseTab: BrowseTab = BrowseTab.FOLDERS,
     val fileViewMode: FileViewMode = FileViewMode.LIST,
     val filter: MediaFilter = MediaFilter.ALL,
+    val isSearchOpen: Boolean = false,
     val searchQuery: String = "",
     val openedFolderPath: String? = null,
     val selectedIds: Set<Long> = emptySet(),
@@ -366,10 +367,14 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
             }.onSuccess { media ->
                 _uiState.update { state ->
                     val validIds = media.map { it.id }.toSet()
+                    val folderStillExists = state.openedFolderPath?.let { path ->
+                        media.any { it.folderDisplayPath == path }
+                    } ?: false
                     state.copy(
                         isLoadingGallery = false,
                         allMedia = media,
-                        selectedIds = state.selectedIds.intersect(validIds)
+                        selectedIds = state.selectedIds.intersect(validIds),
+                        openedFolderPath = if (folderStillExists) state.openedFolderPath else null
                     )
                 }
             }.onFailure { err ->
@@ -387,7 +392,8 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update {
             it.copy(
                 browseTab = tab,
-                openedFolderPath = if (tab == BrowseTab.FOLDERS) null else it.openedFolderPath
+                openedFolderPath = if (tab == BrowseTab.FOLDERS) null else it.openedFolderPath,
+                selectedIds = if (tab == BrowseTab.FOLDERS) emptySet() else it.selectedIds
             )
         }
     }
@@ -405,18 +411,49 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setFilter(filter: MediaFilter) {
-        _uiState.update { it.copy(filter = filter) }
+        _uiState.update { state ->
+            val nextState = state.copy(filter = filter)
+            val validFilteredIds = nextState.kindFilteredMedia.map { it.id }.toSet()
+            nextState.copy(selectedIds = state.selectedIds.intersect(validFilteredIds))
+        }
+    }
+
+    fun toggleSearch() {
+        _uiState.update { state ->
+            val nextOpen = !state.isSearchOpen
+            state.copy(
+                isSearchOpen = nextOpen,
+                searchQuery = if (nextOpen) state.searchQuery else ""
+            )
+        }
+    }
+
+    fun closeSearch() {
+        _uiState.update {
+            it.copy(
+                isSearchOpen = false,
+                searchQuery = ""
+            )
+        }
     }
 
     fun setSearchQuery(query: String) {
-        _uiState.update { it.copy(searchQuery = query) }
+        _uiState.update {
+            it.copy(
+                isSearchOpen = if (query.isNotEmpty()) true else it.isSearchOpen,
+                searchQuery = query
+            )
+        }
     }
 
     fun openFolder(folderPath: String) {
         _uiState.update {
             it.copy(
                 browseTab = BrowseTab.FILES,
-                openedFolderPath = folderPath
+                openedFolderPath = folderPath,
+                isSearchOpen = false,
+                searchQuery = "",
+                selectedIds = emptySet()
             )
         }
     }
@@ -425,7 +462,8 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update {
             it.copy(
                 openedFolderPath = null,
-                browseTab = BrowseTab.FOLDERS
+                browseTab = BrowseTab.FOLDERS,
+                selectedIds = emptySet()
             )
         }
     }
@@ -695,11 +733,20 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun navigateBackToGallery(shouldRefresh: Boolean = false) {
-        _uiState.update {
-            it.copy(
-                screen = AppScreen.GALLERY,
-                selectedIds = if (shouldRefresh) emptySet() else it.selectedIds
-            )
+        _uiState.update { state ->
+            if (shouldRefresh) {
+                state.copy(
+                    screen = AppScreen.GALLERY,
+                    browseTab = BrowseTab.FOLDERS,
+                    openedFolderPath = null,
+                    isSearchOpen = false,
+                    searchQuery = "",
+                    selectedIds = emptySet(),
+                    config = buildConfigFromSettings(state.settings)
+                )
+            } else {
+                state.copy(screen = AppScreen.GALLERY)
+            }
         }
         if (shouldRefresh && _uiState.value.hasGalleryPermission) {
             refreshGallery()

@@ -35,6 +35,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.japt.framedate.data.ThemeMode
+import dev.japt.framedate.domain.GalleryBackAction
+import dev.japt.framedate.domain.GalleryBackPolicy
 import dev.japt.framedate.ui.AppScreen
 import dev.japt.framedate.ui.FrameDateViewModel
 import dev.japt.framedate.ui.screens.BatchEditorScreen
@@ -288,8 +290,19 @@ private fun FrameDateApp(
         }
     }
 
-    BackHandler(enabled = uiState.screen == AppScreen.GALLERY && uiState.openedFolderPath != null) {
-        viewModel.closeOpenedFolder()
+    val galleryBackAction = GalleryBackPolicy.resolve(
+        hasSelection = uiState.selectedIds.isNotEmpty(),
+        isSearchOpen = uiState.isSearchOpen,
+        searchQuery = uiState.searchQuery,
+        openedFolderPath = uiState.openedFolderPath
+    )
+    BackHandler(enabled = uiState.screen == AppScreen.GALLERY && galleryBackAction != GalleryBackAction.EXIT_APP) {
+        when (galleryBackAction) {
+            GalleryBackAction.CLEAR_SELECTION -> viewModel.clearSelection()
+            GalleryBackAction.CLOSE_SEARCH -> viewModel.closeSearch()
+            GalleryBackAction.CLOSE_FOLDER -> viewModel.closeOpenedFolder()
+            GalleryBackAction.EXIT_APP -> Unit
+        }
     }
 
     Scaffold(
@@ -311,6 +324,7 @@ private fun FrameDateApp(
                     onTabChange = viewModel::setBrowseTab,
                     onToggleViewMode = viewModel::toggleFileViewMode,
                     onFilterChange = viewModel::setFilter,
+                    onToggleSearch = viewModel::toggleSearch,
                     onSearchQueryChange = viewModel::setSearchQuery,
                     onOpenFolder = viewModel::openFolder,
                     onCloseFolder = viewModel::closeOpenedFolder,

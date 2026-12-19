@@ -121,6 +121,7 @@ fun GalleryScreen(
     onTabChange: (BrowseTab) -> Unit,
     onToggleViewMode: () -> Unit,
     onFilterChange: (MediaFilter) -> Unit,
+    onToggleSearch: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onOpenFolder: (String) -> Unit,
     onCloseFolder: () -> Unit,
@@ -148,7 +149,7 @@ fun GalleryScreen(
     val isInsideFolder = openedFolder != null
     val hasSelection = uiState.selectedIds.isNotEmpty()
     var showImportSheet by remember { mutableStateOf(false) }
-    var searchExpanded by remember { mutableStateOf(false) }
+    val searchExpanded = uiState.isSearchOpen
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -167,7 +168,7 @@ fun GalleryScreen(
                     },
                     title = {
                         Text(
-                            text = "${uiState.selectedIds.size} seleccionado(s)",
+                            text = if (uiState.selectedIds.size == 1) "1 seleccionado" else "${uiState.selectedIds.size} seleccionados",
                             style = MaterialTheme.typography.titleLarge
                         )
                     },
@@ -226,13 +227,10 @@ fun GalleryScreen(
                     },
                     actions = {
                         if (uiState.hasGalleryPermission) {
-                            IconButton(onClick = {
-                                searchExpanded = !searchExpanded
-                                if (!searchExpanded) onSearchQueryChange("")
-                            }) {
+                            IconButton(onClick = onToggleSearch) {
                                 Icon(
                                     imageVector = if (searchExpanded) Icons.Default.Close else Icons.Default.Search,
-                                    contentDescription = "Buscar"
+                                    contentDescription = if (searchExpanded) "Cerrar búsqueda" else "Buscar"
                                 )
                             }
                             if (uiState.browseTab == BrowseTab.FILES || isInsideFolder) {
@@ -678,7 +676,7 @@ private fun OneUiSelectionFloatingBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "$selectedCount archivo(s)",
+                    text = if (selectedCount == 1) "1 archivo" else "$selectedCount archivos",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
