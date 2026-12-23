@@ -21,7 +21,8 @@
   - `AndroidManifest.xml` endurecido (`allowBackup="false"`), filtro `content://` en `ACTION_SEND` / `ACTION_SEND_MULTIPLE`.
   - Concurrencia estructurada en `FrameDateViewModel` y `MediaRepository` (`CancellationException` re-lanzada, cancelación de `refreshJob` / `enrichJob` / `inspectorJob`), `Geocoder` API 33+ con `GeocodeListener`.
   - 0 `!!` en código de producción, `@Immutable` en modelos/estado UI, `androidx-core-splashscreen` en `libs.versions.toml`, `lintDebug` 0 errores.
-  - Workflows de GitHub Actions: `.github/workflows/ci.yml` (`testDebugUnitTest`, `lintDebug`, `assembleDebug`) y `.github/workflows/release.yml` (`bundleRelease` / `assembleRelease` firmado vía secrets en tags `v*.*.*`).
+  - Workflows de GitHub Actions: `.github/workflows/ci.yml` (`testDebugUnitTest`, `lintDebug`, `assembleDebug`, `assembleDebugAndroidTest`) y `.github/workflows/release.yml` (`bundleRelease` / `assembleRelease` firmado vía secrets en tags `v*.*.*`).
+  - Suite E2E instrumentada (`app/src/androidTest/`): 9/9 pruebas PASS en Galaxy S25 Ultra (Android 17) — 7 journeys Compose UI (`FrameDateUiE2ETest`) + 2 round-trips reales EXIF/MP4 (`MetadataEngineOnDeviceE2ETest`), usando `espresso-core:3.7.0` + `androidx.test.ext:junit:1.3.0`.
 - **Video demo Play Console (fresh install):** `/home/japt/Videos/framedate-play-console-demo.mp4`.
 
 ## Siguiente Paso (Publicación en Play Console)
