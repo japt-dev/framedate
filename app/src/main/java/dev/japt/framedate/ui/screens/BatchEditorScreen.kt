@@ -97,9 +97,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.ImageLoader
 import coil.compose.AsyncImage
-import coil.decode.VideoFrameDecoder
+import coil.imageLoader
 import coil.request.ImageRequest
 import dev.japt.framedate.domain.BatchPreset
 import dev.japt.framedate.domain.DateCalculator
@@ -143,11 +142,7 @@ fun BatchEditorScreen(
     val items = uiState.editorItems
     val isSingleItem = items.size == 1
     val context = LocalContext.current
-    val imageLoader = remember(context) {
-        ImageLoader.Builder(context)
-            .components { add(VideoFrameDecoder.Factory()) }
-            .build()
-    }
+    val imageLoader = context.imageLoader
     val hasHeic = remember(items) { items.any { it.format == MediaFormat.HEIC } }
     val copyOnlyFormats = remember(items) {
         items.map { it.format }
@@ -1298,8 +1293,7 @@ fun BatchEditorScreen(
         )
     }
 
-    if (inspectedItem != null) {
-        val meta = inspectedItem!!
+    inspectedItem?.let { meta ->
         ModalBottomSheet(
             onDismissRequest = { inspectedItem = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

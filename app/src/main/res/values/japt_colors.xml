@@ -6,6 +6,7 @@
     <color name="japt_canvas_alt">#F8F8FA</color>
     <color name="japt_surface_1">#FFFFFF</color>
     <color name="japt_surface_2">#E4E4E7</color>
+    <color name="japt_lockstar">#EB0C0C0E</color>
     <color name="japt_border_grid">#D4D4D8</color>
     <color name="japt_border_control">#71717A</color>
     <color name="japt_text_primary">#0C0C0E</color>

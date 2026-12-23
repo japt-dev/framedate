@@ -15,7 +15,13 @@
   - Ícono adaptativo final integrado (`ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `ic_launcher_background.xml` con micro-grid suizo `#27272A`).
   - Assets de Play Store guardados y enlazados en `README.md`: `docs/assets/play-store-icon-512.png` (512×512) y `docs/assets/feature-graphic.png` (1024×500).
 - **Funciones y mejoras core:** Zona horaria EXIF (`OffsetTimeOriginal`), patrones de renombrado (`FilenameTemplateFormatter`), reporte CSV (`BatchReportFormatter`), Inspector de pantalla completa (`MetadataDetailScreen`), modo 1 archivo en Editor, `GalleryBackPolicy`, chip `Revisar (N)` + guía *"Cómo usar"* en Ajustes, soporte amplio de formatos (`DNG`, `3GP`, `GIF`, `AVIF`, `BMP`, `TIFF`, `MKV`, `WebM`, `AVI`) con aviso preventivo de copias.
-- **Repositorio público OSS:** `https://github.com/japt-dev/framedate` (MIT License).
+- **Repositorio público OSS & GitHub Page:** `https://github.com/japt-dev/framedate` (MIT License) · `https://japt-dev.github.io/framedate/` · Privacy Policy `https://japt-dev.github.io/framedate/privacy.html`.
+- **Auditoría de producción (`$android-dev`) y CI/CD:**
+  - `FrameDateApplication` (`ImageLoaderFactory` singleton compartido con `VideoFrameDecoder`, memory cache 20% y disk cache 64 MB).
+  - `AndroidManifest.xml` endurecido (`allowBackup="false"`), filtro `content://` en `ACTION_SEND` / `ACTION_SEND_MULTIPLE`.
+  - Concurrencia estructurada en `FrameDateViewModel` y `MediaRepository` (`CancellationException` re-lanzada, cancelación de `refreshJob` / `enrichJob` / `inspectorJob`), `Geocoder` API 33+ con `GeocodeListener`.
+  - 0 `!!` en código de producción, `@Immutable` en modelos/estado UI, `androidx-core-splashscreen` en `libs.versions.toml`, `lintDebug` 0 errores.
+  - Workflows de GitHub Actions: `.github/workflows/ci.yml` (`testDebugUnitTest`, `lintDebug`, `assembleDebug`) y `.github/workflows/release.yml` (`bundleRelease` / `assembleRelease` firmado vía secrets en tags `v*.*.*`).
 - **Video demo Play Console (fresh install):** `/home/japt/Videos/framedate-play-console-demo.mp4`.
 
 ## Siguiente Paso (Publicación en Play Console)

@@ -57,9 +57,9 @@ class Mp4MetadataEditorTest {
 
         val meta = Mp4MetadataEditor.readMetadata(mp4File)
         assertEquals(updatedEpoch, meta.creationTimeMillis)
-        assertNotNull(meta.location)
-        assertEquals(19.4326, meta.location!!.latitude, 0.001)
-        assertEquals(-99.1332, meta.location!!.longitude, 0.001)
+        val location = requireNotNull(meta.location)
+        assertEquals(19.4326, location.latitude, 0.001)
+        assertEquals(-99.1332, location.longitude, 0.001)
         assertEquals("Sesion de fotos 2026", meta.description)
 
         // Clearing GPS removes ©xyz cleanly

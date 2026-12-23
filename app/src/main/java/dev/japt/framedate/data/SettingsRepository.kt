@@ -47,26 +47,26 @@ class SettingsRepository(context: Context) {
         context.getSharedPreferences("framedate_settings", Context.MODE_PRIVATE)
 
     fun load(): AppSettings {
-        val themeName = prefs.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.name)
-        val sortName = prefs.getString(KEY_FOLDER_SORT, FolderSortOrder.RECENT.name)
-        val viewName = prefs.getString(KEY_FILE_VIEW, FileViewMode.LIST.name)
-        val templateName = prefs.getString(KEY_RENAME_TEMPLATE, FilenameTemplatePreset.STANDARD.name)
+        val themeName = prefs.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.name).orEmpty()
+        val sortName = prefs.getString(KEY_FOLDER_SORT, FolderSortOrder.RECENT.name).orEmpty()
+        val viewName = prefs.getString(KEY_FILE_VIEW, FileViewMode.LIST.name).orEmpty()
+        val templateName = prefs.getString(KEY_RENAME_TEMPLATE, FilenameTemplatePreset.STANDARD.name).orEmpty()
 
         return AppSettings(
-            themeMode = runCatching { ThemeMode.valueOf(themeName!!) }.getOrDefault(ThemeMode.SYSTEM),
+            themeMode = runCatching { ThemeMode.valueOf(themeName) }.getOrDefault(ThemeMode.SYSTEM),
             useDynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false),
             amoledBlack = prefs.getBoolean(KEY_AMOLED_BLACK, false),
             defaultOverwriteOriginals = prefs.getBoolean(KEY_OVERWRITE, true),
             copyFolderName = prefs.getString(KEY_COPY_FOLDER, "FrameDate")?.ifBlank { "FrameDate" } ?: "FrameDate",
             copyFilePrefix = prefs.getString(KEY_COPY_PREFIX, "fixed_") ?: "fixed_",
             renameCopiesByDate = prefs.getBoolean(KEY_RENAME_BY_DATE, false),
-            renameTemplate = runCatching { FilenameTemplatePreset.valueOf(templateName!!) }.getOrDefault(FilenameTemplatePreset.STANDARD),
+            renameTemplate = runCatching { FilenameTemplatePreset.valueOf(templateName) }.getOrDefault(FilenameTemplatePreset.STANDARD),
             defaultConvertHeicToJpeg = prefs.getBoolean(KEY_CONVERT_HEIC, true),
             heicJpegQuality = prefs.getInt(KEY_HEIC_QUALITY, 95).coerceIn(80, 100),
             use24HourFormat = prefs.getBoolean(KEY_24H, true),
             fixedDateIncrementSeconds = prefs.getInt(KEY_INCREMENT_SEC, 1).coerceIn(1, 3600),
-            folderSortOrder = runCatching { FolderSortOrder.valueOf(sortName!!) }.getOrDefault(FolderSortOrder.RECENT),
-            defaultFileViewMode = runCatching { FileViewMode.valueOf(viewName!!) }.getOrDefault(FileViewMode.LIST),
+            folderSortOrder = runCatching { FolderSortOrder.valueOf(sortName) }.getOrDefault(FolderSortOrder.RECENT),
+            defaultFileViewMode = runCatching { FileViewMode.valueOf(viewName) }.getOrDefault(FileViewMode.LIST),
             includeSubfoldersOnFolderImport = prefs.getBoolean(KEY_RECURSIVE_SAF, true),
             hasCompletedOnboarding = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
         )

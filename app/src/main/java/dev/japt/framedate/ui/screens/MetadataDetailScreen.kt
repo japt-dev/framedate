@@ -60,9 +60,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.ImageLoader
 import coil.compose.AsyncImage
-import coil.decode.VideoFrameDecoder
+import coil.imageLoader
 import coil.request.ImageRequest
 import dev.japt.framedate.domain.DateCalculator
 import dev.japt.framedate.domain.FilenameDateParser
@@ -86,11 +85,7 @@ fun MetadataDetailScreen(
 ) {
     val context = LocalContext.current
     val zoneId = remember { ZoneId.systemDefault() }
-    val imageLoader = remember(context) {
-        ImageLoader.Builder(context)
-            .components { add(VideoFrameDecoder.Factory()) }
-            .build()
-    }
+    val imageLoader = context.imageLoader
     val healthIssue = remember(item) { MetadataHealthAnalyzer.analyze(item) }
     val filenameDate = remember(item.displayName, zoneId) {
         FilenameDateParser.parse(item.displayName, zoneId)

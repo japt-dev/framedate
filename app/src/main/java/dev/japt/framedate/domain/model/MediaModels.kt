@@ -1,6 +1,7 @@
 package dev.japt.framedate.domain.model
 
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import dev.japt.framedate.domain.FilenameTemplatePreset
 import java.time.ZoneId
 
@@ -56,6 +57,7 @@ enum class MediaFormat(val badge: String, val supportsInPlaceExif: Boolean) {
     }
 }
 
+@Immutable
 data class MediaItem(
     val id: Long,
     val uri: Uri,
@@ -102,6 +104,7 @@ enum class DateEditMode {
     FROM_FILENAME
 }
 
+@Immutable
 data class DateShiftDelta(
     val years: Int = 0,
     val months: Int = 0,
@@ -120,6 +123,7 @@ enum class GpsEditMode {
     CLEAR
 }
 
+@Immutable
 data class BatchEditConfig(
     val dateMode: DateEditMode = DateEditMode.SHIFT,
     val shiftDelta: DateShiftDelta = DateShiftDelta(years = 1),
@@ -157,6 +161,7 @@ data class BatchEditConfig(
             stripPrivacyMetadata
 }
 
+@Immutable
 data class BatchItemResult(
     val item: MediaItem,
     val success: Boolean,
@@ -165,6 +170,7 @@ data class BatchItemResult(
     val convertedToJpeg: Boolean = false
 )
 
+@Immutable
 data class BatchProgress(
     val processed: Int,
     val total: Int,

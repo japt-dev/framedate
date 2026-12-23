@@ -604,6 +604,7 @@ class MediaRepository(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             BatchItemResult(
                 item = item,
                 success = false,

@@ -96,7 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.compose.AsyncImage
-import coil.decode.VideoFrameDecoder
+import coil.imageLoader
 import coil.request.ImageRequest
 import dev.japt.framedate.R
 import dev.japt.framedate.domain.DateCalculator
@@ -143,11 +143,7 @@ fun GalleryScreen(
     onDismissUndo: () -> Unit
 ) {
     val context = LocalContext.current
-    val imageLoader = remember(context) {
-        ImageLoader.Builder(context)
-            .components { add(VideoFrameDecoder.Factory()) }
-            .build()
-    }
+    val imageLoader = context.imageLoader
 
     val openedFolder = uiState.openedFolderPath
     val isInsideFolder = openedFolder != null

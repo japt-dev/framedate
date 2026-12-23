@@ -93,8 +93,9 @@ class MainActivity : ComponentActivity() {
             }
             else -> emptyList()
         }
-        if (extracted.isNotEmpty()) {
-            pendingSharedUris = extracted
+        val safeContentUris = extracted.filter { it.scheme == android.content.ContentResolver.SCHEME_CONTENT }
+        if (safeContentUris.isNotEmpty()) {
+            pendingSharedUris = safeContentUris
         }
     }
 }
@@ -307,6 +308,7 @@ private fun FrameDateApp(
         }
     }
 
+    @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) }

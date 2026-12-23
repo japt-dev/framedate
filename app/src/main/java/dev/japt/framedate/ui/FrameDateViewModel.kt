@@ -1,8 +1,11 @@
 package dev.japt.framedate.ui
 
 import android.app.Application
+import android.location.Address
 import android.location.Geocoder
 import android.net.Uri
+import android.os.Build
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.japt.framedate.data.AppSettings
@@ -17,9 +20,13 @@ import dev.japt.framedate.domain.CoordinateParser
 import dev.japt.framedate.domain.DateCalculator
 import dev.japt.framedate.domain.MetadataHealthAnalyzer
 import dev.japt.framedate.domain.UndoEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.coroutines.resume
 import dev.japt.framedate.domain.model.BatchEditConfig
 import dev.japt.framedate.domain.model.BatchItemResult
 import dev.japt.framedate.domain.model.BatchProgress
@@ -60,6 +67,7 @@ enum class MediaFilter(val label: String) {
     ISSUES("Revisar")
 }
 
+@Immutable
 data class FolderSummary(
     val folderPath: String,
     val folderName: String,
@@ -70,6 +78,7 @@ data class FolderSummary(
     val dateRangeLabel: String
 )
 
+@Immutable
 data class FrameDateUiState(
     val screen: AppScreen = AppScreen.GALLERY,
     val hasGalleryPermission: Boolean = false,
@@ -182,6 +191,10 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
     )
     val uiState: StateFlow<FrameDateUiState> = _uiState.asStateFlow()
 
+    private var refreshJob: Job? = null
+    private var enrichJob: Job? = null
+    private var inspectorJob: Job? = null
+
     fun completeOnboarding() {
         val next = _uiState.value.settings.copy(hasCompletedOnboarding = true)
         settingsRepository.save(next)
@@ -290,7 +303,8 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
                 inspectorReturnScreen = returnTo
             )
         }
-        viewModelScope.launch {
+        inspectorJob?.cancel()
+        inspectorJob = viewModelScope.launch {
             val enriched = repository.enrichItemsWithEmbeddedMetadata(listOf(item)).firstOrNull() ?: item
             _uiState.update { state ->
                 if (state.inspectedItem?.id == item.id) {
@@ -360,11 +374,11 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun refreshGallery() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoadingGallery = true) }
-            runCatching {
-                repository.loadGalleryMedia()
-            }.onSuccess { media ->
+            try {
+                val media = repository.loadGalleryMedia()
                 _uiState.update { state ->
                     val validIds = media.map { it.id }.toSet()
                     val folderStillExists = state.openedFolderPath?.let { path ->
@@ -377,7 +391,9 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
                         openedFolderPath = if (folderStillExists) state.openedFolderPath else null
                     )
                 }
-            }.onFailure { err ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (err: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoadingGallery = false,
@@ -578,13 +594,7 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
         val clean = query.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val geocoder = Geocoder(getApplication(), Locale.getDefault())
-                    @Suppress("DEPRECATION")
-                    geocoder.getFromLocationName(clean, 1)?.firstOrNull()
-                }.getOrNull()
-            }
+            val result = resolveGeocodeAddress(clean)
             if (result != null) {
                 setLocation(result.latitude, result.longitude)
                 val label = result.featureName ?: result.locality ?: clean
@@ -595,8 +605,35 @@ class FrameDateViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    private suspend fun resolveGeocodeAddress(query: String): Address? {
+        val geocoder = Geocoder(getApplication(), Locale.getDefault())
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            suspendCancellableCoroutine { cont ->
+                try {
+                    geocoder.getFromLocationName(query, 1) { addresses ->
+                        if (cont.isActive) cont.resume(addresses.firstOrNull())
+                    }
+                } catch (_: Exception) {
+                    if (cont.isActive) cont.resume(null)
+                }
+            }
+        } else {
+            withContext(Dispatchers.IO) {
+                try {
+                    @Suppress("DEPRECATION")
+                    geocoder.getFromLocationName(query, 1)?.firstOrNull()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+    }
+
     private fun openEditorWithItems(items: List<MediaItem>) {
-        viewModelScope.launch {
+        enrichJob?.cancel()
+        enrichJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     screen = AppScreen.EDITOR,
