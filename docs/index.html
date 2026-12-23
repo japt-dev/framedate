@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrameDate. — Editor de metadatos EXIF &amp; MP4 en lote para Android</title>
+  <meta name="description" content="Corrige fechas, zonas horarias EXIF, GPS y metadatos de fotos y videos en Android con 0% pérdida de calidad antes de subir a Google Photos. 100% offline y open-source." />
+  <meta property="og:title" content="FrameDate. — Batch EXIF &amp; MP4 Metadata Engine for Android" />
+  <meta property="og:description" content="Edición en lote de fechas, zona horaria, GPS y privacidad en fotos y videos Android con 0% pérdida de calidad. 100% offline y MIT." />
+  <meta property="og:image" content="./assets/feature-graphic.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="./assets/framedate-viewfinder.svg" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-lockup" href="#top" aria-label="FrameDate por JAPT">
+        <img class="brand-mark" src="./assets/framedate-viewfinder.svg" alt="" width="26" height="26" />
+        <span class="brand-wordmark">FRAMEDATE<span class="crimson">.</span></span>
+        <span class="brand-divider"><span class="crimson">//</span> BY JAPT.DEV</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a class="nav-link" href="#motor"><span class="crimson">01</span> Motor</a>
+        <a class="nav-link" href="#formatos"><span class="crimson">02</span> Formatos</a>
+        <a class="nav-link" href="#capturas"><span class="crimson">03</span> Capturas</a>
+        <a class="nav-link" href="#privacidad"><span class="crimson">04</span> Privacidad</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn btn-secondary btn-mono" type="button" aria-pressed="false">
+          <span class="diamond-bullet" aria-hidden="true"></span>
+          <span id="theme-label">DARK // CARBON</span>
+        </button>
+        <a class="btn btn-ghost btn-mono" href="https://github.com/japt-dev/framedate" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <!-- HERO -->
+    <section id="top" class="section">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div>
+            <p class="kicker">00 <span class="crimson">//</span> ANDROID NATIVE · KOTLIN &amp; JETPACK COMPOSE</p>
+            <h1 class="hero-title">Precisión cronológica para tus fotos y videos<span class="crimson">.</span></h1>
+            <p class="hero-lead">
+              <strong>FrameDate</strong> corrige fechas, zonas horarias <code>OffsetTimeOriginal</code>,
+              coordenadas GPS, autor y metadatos de privacidad en lote directamente en tu Android,
+              con <strong>0% pérdida de calidad</strong> y sin recodificar tus archivos antes de subirlos a Google Photos.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/japt-dev/framedate" target="_blank" rel="noopener noreferrer">Ver en GitHub</a>
+            <a class="btn btn-secondary btn-mono" href="#capturas">Ver capturas</a>
+            <a class="btn btn-ghost btn-mono" href="./privacy.html">Privacidad</a>
+          </div>
+        </div>
+
+        <div class="hero-stage">
+          <div class="stage-bar">
+            <span>ENGINE // EXIF + ISO BMFF</span>
+            <span>MIT OPEN-SOURCE</span>
+          </div>
+          <img
+            class="feature-banner"
+            src="./assets/feature-graphic.png"
+            alt="FrameDate — Batch date, timezone &amp; EXIF/MP4 metadata precision for Android. Zero quality loss."
+            width="1024"
+            height="500"
+          />
+          <div class="metrics-strip">
+            <div class="metric-cell">
+              <div class="metric-value">0% LOSS</div>
+              <div class="metric-label">Sin recodificar</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-value">100% LOCAL</div>
+              <div class="metric-label">Cero servidores</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-value">51 / 51</div>
+              <div class="metric-label">Tests JVM PASS</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 // MOTOR -->
+    <section id="motor" class="section">
+      <p class="kicker">01 <span class="crimson">//</span> CAPACIDADES DEL MOTOR</p>
+      <h2 class="section-title">Control quirúrgico sobre cada lote</h2>
+      <p class="section-lead">
+        Diseñado para arreglar archivos recibidos por WhatsApp, cámaras con reloj desfasado,
+        viajes en otra zona horaria o exportaciones sin fecha antes de respaldar en la nube.
+      </p>
+
+      <div class="grid-3">
+        <article class="card">
+          <span class="card-kicker">01.A <span class="crimson">//</span> FECHAS EN LOTE</span>
+          <h3 class="card-title">Desplaza, fija o extrae del nombre</h3>
+          <p class="card-body">
+            Suma o resta años, días, horas y minutos preservando el orden relativo, sincroniza contra una foto de referencia o lee la fecha del nombre (WhatsApp, Samsung, Pixel, ISO).
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-kicker">01.B <span class="crimson">//</span> ZONA HORARIA EXIF</span>
+          <h3 class="card-title">Offsets UTC±HH:MM reales</h3>
+          <p class="card-body">
+            Escribe <code>OffsetTimeOriginal</code>, <code>OffsetTimeDigitized</code> y <code>OffsetTime</code> para que Google Photos ubique tus viajes en la hora local exacta.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-kicker">01.C <span class="crimson">//</span> VIDEO ISO BMFF</span>
+          <h3 class="card-title">Parche binario MP4 / MOV / 3GP</h3>
+          <p class="card-body">
+            Modifica los átomos <code>mvhd</code>, <code>tkhd</code> y <code>mdhd</code> in-place sin decodificar ni recomprimir el video. Velocidad instantánea y bitrate intacto.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-kicker">01.D <span class="crimson">//</span> SALUD &amp; INSPECTOR</span>
+          <h3 class="card-title">Filtro Revisar e Inspector completo</h3>
+          <p class="card-body">
+            Detecta automáticamente archivos con fechas futuras, faltantes o que no coinciden con su nombre, e inspecciona cada campo EXIF, cámara y GPS en pantalla completa.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-kicker">01.E <span class="crimson">//</span> GPS &amp; PRIVACIDAD</span>
+          <p class="card-title">Etiqueta o limpia metadatos sensibles</h3>
+          <p class="card-body">
+            Asigna ubicación por ciudad/coordenadas, añade autor y copyright, o elimina GPS, modelo de cámara y número de serie antes de compartir públicamente.
+          </p>
+        </article>
+
+        <article class="card">
+          <span class="card-kicker">01.F <span class="crimson">//</span> SEGURIDAD &amp; AUDITORÍA</span>
+          <p class="card-title">Deshacer, copias y reporte CSV</h3>
+          <p class="card-body">
+            Revierte el último lote con un toque, trabaja en modo copias seguras con plantillas de renombrado y exporta un reporte CSV detallado de cada archivo modificado.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 02 // FORMATOS -->
+    <section id="formatos" class="section">
+      <p class="kicker">02 <span class="crimson">//</span> MATRIZ DE COMPATIBILIDAD</p>
+      <h2 class="section-title">Soporte amplio de fotos y videos</h2>
+      <p class="section-lead">
+        FrameDate distingue automáticamente entre formatos editables in-place con 0% pérdida y contenedores que requieren modo copias en Android Scoped Storage.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Motor</th>
+              <th>Formatos</th>
+              <th>Modo</th>
+              <th>Qué actualiza</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">EXIF IN-PLACE</td>
+              <td>
+                <span class="badge badge-ok">JPG</span>
+                <span class="badge badge-ok">PNG</span>
+                <span class="badge badge-ok">WebP</span>
+                <span class="badge badge-ok">DNG</span>
+              </td>
+              <td class="mono">0% PÉRDIDA</td>
+              <td><code>DateTimeOriginal</code>, <code>OffsetTimeOriginal</code>, GPS, descripción, autor, copyright y limpieza de privacidad.</td>
+            </tr>
+            <tr>
+              <td class="mono">ISO BMFF IN-PLACE</td>
+              <td>
+                <span class="badge badge-ok">MP4</span>
+                <span class="badge badge-ok">MOV</span>
+                <span class="badge badge-ok">3GP</span>
+              </td>
+              <td class="mono">0% PÉRDIDA</td>
+              <td>Átomos binarios <code>mvhd</code>, <code>tkhd</code> y <code>mdhd</code> + índice <code>MediaStore</code> sin recodificar video ni audio.</td>
+            </tr>
+            <tr>
+              <td class="mono">HEIC / MEDIASTORE</td>
+              <td>
+                <span class="badge">HEIC</span>
+                <span class="badge">GIF</span>
+                <span class="badge">AVIF</span>
+                <span class="badge">BMP</span>
+                <span class="badge">TIFF</span>
+                <span class="badge">MKV</span>
+                <span class="badge">WebM</span>
+                <span class="badge">AVI</span>
+              </td>
+              <td class="mono">COPIA SEGURA</td>
+              <td>Conversión opcional HEIC→JPG (90–100%) o guardado en modo copias con nueva fecha en <code>MediaStore</code> y plantilla de nombre.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03 // CAPTURAS -->
+    <section id="capturas" class="section">
+      <p class="kicker">03 <span class="crimson">//</span> CAPTURAS REALES — GALAXY S25 ULTRA</p>
+      <h2 class="section-title">Diseño JAPT Swiss Industrial</h2>
+      <p class="section-lead">
+        Interfaz nativa en Jetpack Compose construida sobre <code>japt-dev/design-system v1.4.1</code>:
+        superficies Carbon Matte / True AMOLED, bordes de <code>1dp</code>, tipografía tabular y contraste WCAG AA.
+      </p>
+
+      <div class="screenshots-grid">
+        <figure class="shot-card">
+          <img src="./screenshots/01_onboarding.png" alt="Pantalla de bienvenida de FrameDate" loading="lazy" />
+          <figcaption class="shot-caption">01 // ONBOARDING</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="./screenshots/04_editor.png" alt="Editor en lote de FrameDate" loading="lazy" />
+          <figcaption class="shot-caption">02 // EDITOR EN LOTE</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="./screenshots/05_inspector.png" alt="Inspector de metadatos de FrameDate" loading="lazy" />
+          <figcaption class="shot-caption">03 // INSPECTOR</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="./screenshots/06_results.png" alt="Resumen del lote y exportación CSV" loading="lazy" />
+          <figcaption class="shot-caption">04 // RESULTADOS</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="./screenshots/03_settings.png" alt="Ajustes de FrameDate" loading="lazy" />
+          <figcaption class="shot-caption">05 // AJUSTES</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 04 // PRIVACIDAD & OSS -->
+    <section id="privacidad" class="section">
+      <p class="kicker">04 <span class="crimson">//</span> PRIVACIDAD POR DISEÑO &amp; CÓDIGO ABIERTO</p>
+      <div class="privacy-box">
+        <div>
+          <h2 class="section-title">Tus recuerdos nunca salen de tu teléfono</h2>
+          <p class="section-lead" style="margin-bottom: 20px;">
+            Sin cuentas, sin anuncios, sin SDKs de rastreo ni servidores externos.
+            Todo el código fuente es auditable bajo licencia MIT.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="./privacy.html">Leer Política de Privacidad</a>
+            <a class="btn btn-secondary btn-mono" href="https://github.com/japt-dev/framedate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licencia MIT</a>
+          </div>
+        </div>
+        <ul class="checklist">
+          <li><span class="diamond-bullet" aria-hidden="true"></span><span><strong>100% On-Device:</strong> procesamiento local sin conexión a internet.</span></li>
+          <li><span class="diamond-bullet" aria-hidden="true"></span><span><strong>Scoped Storage:</strong> permisos granulares Android 14+ y acceso parcial.</span></li>
+          <li><span class="diamond-bullet" aria-hidden="true"></span><span><strong>Cero telemetría:</strong> sin Analytics, Crashlytics ni trackers de terceros.</span></li>
+          <li><span class="diamond-bullet" aria-hidden="true"></span><span><strong>Open-Source:</strong> mantenida bajo <code>github.com/japt-dev/framedate</code>.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>FRAMEDATE<span class="crimson">.</span> // BY <a href="https://japt.dev" target="_blank" rel="noopener noreferrer">JAPT.DEV</a></span>
+      <div class="footer-links">
+        <a href="https://github.com/japt-dev/framedate" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="https://github.com/japt-dev/design-system" target="_blank" rel="noopener noreferrer">Design System v1.4.1</a>
+        <a href="https://japt.dev" target="_blank" rel="noopener noreferrer">japt.dev</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("theme-toggle");
+      const label = document.getElementById("theme-label");
+      const saved = localStorage.getItem("framedate-theme");
+      if (saved === "light") {
+        root.setAttribute("data-theme", "light");
+        btn.setAttribute("aria-pressed", "true");
+        label.textContent = "LIGHT // PAPER";
+      }
+      btn.addEventListener("click", function () {
+        const isLight = root.getAttribute("data-theme") === "light";
+        if (isLight) {
+          root.removeAttribute("data-theme");
+          localStorage.setItem("framedate-theme", "dark");
+          btn.setAttribute("aria-pressed", "false");
+          label.textContent = "DARK // CARBON";
+        } else {
+          root.setAttribute("data-theme", "light");
+          localStorage.setItem("framedate-theme", "light");
+          btn.setAttribute("aria-pressed", "true");
+          label.textContent = "LIGHT // PAPER";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

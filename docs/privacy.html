@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — FrameDate (dev.japt.framedate)</title>
+  <meta name="description" content="Privacy Policy for FrameDate Android app: 100% on-device metadata processing, zero data collection, zero analytics." />
+  <link rel="icon" type="image/svg+xml" href="./assets/framedate-viewfinder.svg" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-lockup" href="./index.html" aria-label="Volver a FrameDate">
+        <img class="brand-mark" src="./assets/framedate-viewfinder.svg" alt="" width="26" height="26" />
+        <span class="brand-wordmark">FRAMEDATE<span class="crimson">.</span></span>
+        <span class="brand-divider"><span class="crimson">//</span> PRIVACY POLICY</span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-secondary btn-mono" href="./index.html">← Inicio</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="doc-shell">
+    <article class="doc-card">
+      <p class="kicker">LEGAL <span class="crimson">//</span> DEV.JAPT.FRAMEDATE</p>
+      <h1>Privacy Policy — FrameDate<span class="crimson">.</span></h1>
+      <p class="mono" style="font-size: 0.8rem;">Last updated: December 23, 2026 · Developer: JAPT (japt.dev)</p>
+
+      <h2>1. 100% On-Device Processing</h2>
+      <p>
+        FrameDate processes all photos, videos, and metadata <strong>exclusively on your device</strong>.
+        FrameDate does <strong>not</strong> upload, transmit, sell, or share your media files, EXIF metadata,
+        GPS coordinates, or personal information to any external server or third party.
+      </p>
+
+      <h2>2. Permissions Used</h2>
+      <ul>
+        <li>
+          <strong>Photos and Videos</strong> (<code>READ_MEDIA_IMAGES</code>, <code>READ_MEDIA_VIDEO</code>,
+          <code>READ_MEDIA_VISUAL_USER_SELECTED</code>, <code>READ_EXTERNAL_STORAGE</code>):
+          Used strictly to browse your folders and read/write media metadata (dates, timezone offsets,
+          GPS, descriptions, author/copyright) when you explicitly request batch edits.
+        </li>
+        <li>
+          <strong>Media Location</strong> (<code>ACCESS_MEDIA_LOCATION</code>):
+          Used only so Android does not strip existing GPS coordinates when reading original EXIF metadata.
+        </li>
+        <li>
+          <strong>Approximate Location</strong> (<code>ACCESS_COARSE_LOCATION</code> — optional):
+          Requested only if you tap <em>"Use my current location"</em> in the GPS editor.
+          Location data is never stored remotely or transmitted off-device.
+        </li>
+      </ul>
+
+      <h2>3. Data Collection &amp; Analytics</h2>
+      <p>
+        FrameDate contains <strong>no ads, no third-party analytics SDKs, no crash trackers, and no user accounts</strong>.
+        App preferences, custom presets, and the local last-batch Undo snapshot are stored exclusively in Android's
+        private app storage (<code>SharedPreferences</code>) on your device and can be cleared at any time.
+      </p>
+
+      <h2>4. Contact</h2>
+      <p>
+        If you have questions about this Privacy Policy, contact <strong>privacy@japt.dev</strong>
+        or visit <a href="https://japt.dev" target="_blank" rel="noopener noreferrer"><strong>https://japt.dev</strong></a>.
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>FRAMEDATE<span class="crimson">.</span> // BY <a href="https://japt.dev" target="_blank" rel="noopener noreferrer">JAPT.DEV</a></span>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="https://github.com/japt-dev/framedate" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,139 @@
+/* AUTO-GENERATED FROM tokens/tokens.json (v1.4.1) — DO NOT EDIT MANUALLY. */
+:root {
+  /* Color — Dark Mode (Principal) */
+  --bg-amoled: #000000;
+  --bg-canvas: #0C0C0E;
+  --bg-surface-1: #141417;
+  --bg-surface-2: #1C1C20;
+  --bg-lockstar: rgba(12, 12, 14, 0.92);
+  --border-grid: #27272A;
+  --border-control: #71717A;
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --accent-crimson: #DC2626;
+  --text-on-danger: #FFFFFF;
+  --btn-primary-bg: #F4F4F5;
+  --btn-primary-fg: #0C0C0E;
+
+  /* Semantic & UI States */
+  --japt-color-danger-text: #EF4444;
+  --japt-color-success-fg: #F4F4F5;
+  --japt-color-warning-fg: #F4F4F5;
+  --japt-color-info-fg: #A1A1AA;
+  --japt-disabled-opacity: 0.4;
+  --japt-disabled-fg: #52525B;
+  --japt-disabled-bg: #141417;
+  --japt-disabled-border: #27272A;
+  --japt-skeleton-base: #141417;
+  --japt-skeleton-highlight: #1C1C20;
+  --state-skeleton-base: #141417;
+  --state-skeleton-highlight: #1C1C20;
+
+  /* Heatmap (5 levels) */
+  --heatmap-0: #1C1C20;
+  --heatmap-1: #3F3F46;
+  --heatmap-2: #71717A;
+  --heatmap-3: #F4F4F5;
+  --heatmap-4: #DC2626;
+
+  /* Focus Ring (WCAG AA) */
+  --japt-focus-width: 2px;
+  --japt-focus-offset: 2px;
+  --japt-focus-color: #F4F4F5;
+
+  /* Typography */
+  --font-heading: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --text-display: 3rem;
+  --text-h1: 2rem;
+  --text-h2: 1.375rem;
+  --text-h3: 1.0625rem;
+  --text-body: 0.9375rem;
+  --text-body-sm: 0.8125rem;
+  --text-mono-label: 0.75rem;
+  --text-mono-metric: 1.5rem;
+
+  /* Space (4px base) */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* Layers (z-index) */
+  --z-base: 0;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+
+  /* Geometry */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+
+  /* Motion */
+  --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+  --duration-skeleton: 1400ms;
+  --duration-signature: 1650ms;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #F4F4F5;
+  --bg-canvas-alt: #F8F8FA;
+  --bg-surface-1: #FFFFFF;
+  --bg-surface-2: #E4E4E7;
+  --border-grid: #D4D4D8;
+  --border-control: #71717A;
+  --text-primary: #0C0C0E;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+  --btn-primary-bg: #0C0C0E;
+  --btn-primary-fg: #F4F4F5;
+
+  --japt-color-danger-text: #B91C1C;
+  --japt-color-success-fg: #0C0C0E;
+  --japt-color-warning-fg: #0C0C0E;
+  --japt-color-info-fg: #52525B;
+  --japt-disabled-fg: #71717A;
+  --japt-disabled-bg: #E4E4E7;
+  --japt-disabled-border: #D4D4D8;
+  --japt-skeleton-base: #E4E4E7;
+  --japt-skeleton-highlight: #F4F4F5;
+  --state-skeleton-base: #E4E4E7;
+  --state-skeleton-highlight: #F4F4F5;
+
+  --heatmap-0: #E4E4E7;
+  --heatmap-1: #D4D4D8;
+  --heatmap-2: #A1A1AA;
+  --heatmap-3: #0C0C0E;
+  --heatmap-4: #DC2626;
+
+  --japt-focus-color: #0C0C0E;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0.01ms;
+    --duration-fast: 0.01ms;
+    --duration-normal: 0.01ms;
+    --duration-slow: 0.01ms;
+    --duration-skeleton: 0.01ms;
+    --duration-signature: 0.01ms;
+  }
+}
