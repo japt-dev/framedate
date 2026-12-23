@@ -1,7 +1,7 @@
 # Active Context — FrameDate
 
 ## Estado Actual
-- **FrameDate `v2.0.0-rc1`** (`dev.japt.framedate`, `versionCode = 9`) con identidad completa **JAPT Swiss Industrial** (`DESIGN.md`), **51/51 unit tests PASS**, lista para generar `.aab` firmado y publicar en Google Play Store.
+- **FrameDate `v2.0.0`** (`dev.japt.framedate`, `versionCode = 10`) con identidad completa **JAPT Swiss Industrial (`design-system v1.4.1`)**, **51/51 unit tests PASS**, **9/9 E2E instrumentadas PASS en Galaxy S25 Ultra (Android 17)**, **0 errores en `lintDebug`/`lintVitalRelease`**, lista para subir `.aab` firmado a Google Play Store.
 - **Identidad visual y marca (JAPT Swiss Industrial — sincronizado a `japt-dev/design-system v1.4.1`):**
   - `DESIGN.md` en la raíz sincronizado con `design-system v1.4.1` y overrides de FrameDate.
   - Recursos XML espejados en `app/src/main/res/values/japt_colors.xml` y `values-night/japt_colors.xml`.
