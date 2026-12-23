@@ -1,0 +1,25 @@
+<!-- AUTO-GENERATED FROM japt-dev/design-system tokens/tokens.json (v1.4.1) -->
+<!-- Android res/values/japt_colors.xml (Light Mode & Shared Tokens) -->
+<resources>
+    <color name="japt_amoled">#000000</color>
+    <color name="japt_canvas">#F4F4F5</color>
+    <color name="japt_canvas_alt">#F8F8FA</color>
+    <color name="japt_surface_1">#FFFFFF</color>
+    <color name="japt_surface_2">#E4E4E7</color>
+    <color name="japt_border_grid">#D4D4D8</color>
+    <color name="japt_border_control">#71717A</color>
+    <color name="japt_text_primary">#0C0C0E</color>
+    <color name="japt_text_secondary">#52525B</color>
+    <color name="japt_text_muted">#71717A</color>
+    <color name="japt_btn_primary_bg">#0C0C0E</color>
+    <color name="japt_btn_primary_fg">#F4F4F5</color>
+    <color name="japt_danger_text">#B91C1C</color>
+    <color name="japt_skeleton_base">#E4E4E7</color>
+    <color name="japt_skeleton_highlight">#F4F4F5</color>
+
+    <!-- Surgical Accent & Wear OS AOD -->
+    <color name="japt_accent_crimson">#DC2626</color>
+    <color name="japt_text_on_danger">#FFFFFF</color>
+    <color name="japt_aod_stroke">#52525B</color>
+    <color name="japt_aod_core">#991B1B</color>
+</resources>

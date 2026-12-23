@@ -55,7 +55,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -443,9 +442,7 @@ fun GalleryScreen(
 
                     when {
                         uiState.isLoadingGallery -> {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
-                            }
+                            dev.japt.framedate.ui.theme.JaptGallerySkeleton()
                         }
 
                         uiState.browseTab == BrowseTab.FOLDERS && !isInsideFolder -> {

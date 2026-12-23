@@ -1,0 +1,18 @@
+<!-- AUTO-GENERATED FROM japt-dev/design-system tokens/tokens.json (v1.4.1) -->
+<!-- Android res/values-night/japt_colors.xml (Carbon Matte Dark Mode) -->
+<resources>
+    <color name="japt_canvas">#0C0C0E</color>
+    <color name="japt_surface_1">#141417</color>
+    <color name="japt_surface_2">#1C1C20</color>
+    <color name="japt_lockstar">#EB0C0C0E</color>
+    <color name="japt_border_grid">#27272A</color>
+    <color name="japt_border_control">#71717A</color>
+    <color name="japt_text_primary">#F4F4F5</color>
+    <color name="japt_text_secondary">#A1A1AA</color>
+    <color name="japt_text_muted">#71717A</color>
+    <color name="japt_btn_primary_bg">#F4F4F5</color>
+    <color name="japt_btn_primary_fg">#0C0C0E</color>
+    <color name="japt_danger_text">#EF4444</color>
+    <color name="japt_skeleton_base">#141417</color>
+    <color name="japt_skeleton_highlight">#1C1C20</color>
+</resources>

@@ -122,7 +122,7 @@ private fun FrameDateRoot(
 
     FrameDateTheme(
         darkTheme = darkTheme,
-        dynamicColor = settings.useDynamicColor,
+        dynamicColor = false,
         amoledBlack = settings.amoledBlack
     ) {
         FrameDateApp(viewModel = viewModel)

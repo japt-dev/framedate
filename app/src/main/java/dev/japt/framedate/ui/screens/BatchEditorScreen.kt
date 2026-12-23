@@ -62,7 +62,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -343,7 +342,7 @@ fun BatchEditorScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (uiState.isEnrichingMetadata) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                dev.japt.framedate.ui.theme.JaptHairlineProgress()
                 Text(
                     text = "Leyendo fechas EXIF / MP4 embebidas...",
                     style = MaterialTheme.typography.bodySmall,
@@ -464,7 +463,7 @@ fun BatchEditorScreen(
                                     text = formatShiftBadge(config.shiftDelta),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontFamily = JetBrainsMonoFamily,
-                                    color = JaptTokens.TextPrimary,
+                                    color = JaptTokens.TextOnDanger,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
@@ -885,7 +884,7 @@ fun BatchEditorScreen(
                                 color = if (filenameMatchCount > 0) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
-                                    MaterialTheme.colorScheme.error
+                                    dev.japt.framedate.ui.theme.japtDangerTextColor()
                                 }
                             )
                             Text(
@@ -1384,9 +1383,8 @@ fun BatchEditorScreen(
             title = { Text("Actualizando metadatos...") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LinearProgressIndicator(
-                        progress = { fraction },
-                        modifier = Modifier.fillMaxWidth()
+                    dev.japt.framedate.ui.theme.JaptHairlineProgress(
+                        progress = { fraction }
                     )
                     Text(
                         text = "${prog.processed} de ${prog.total} archivos",

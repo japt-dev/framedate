@@ -1,98 +1,65 @@
-# DESIGN.md — JAPT. Personal Brand & UI System
+# DESIGN.md — FrameDate (`dev.japt.framedate`) · JAPT. Design System `v1.4.1`
 
+> **Fuente canónica:** [`japt-dev/design-system`](https://github.com/japt-dev/design-system) (`v1.4.1`).
 > **Identidad:** Ingeniería industrial suiza minimalista para Jorge Pulido (`japt.dev` / `@pulido.dev`).
-> **Principio rector:** Rigor arquitectónico, alto contraste, retículas limpias y uso quirúrgico del rojo carmesí (5–10 % máximo).
+> **Principio rector:** Rigor arquitectónico, alto contraste monocromático, retículas modulares limpias (`1dp`) y uso quirúrgico del rojo carmesí (`#DC2626`, 5–10 % máximo).
 
 ---
 
-## 1. Tokens de Color
+## 1. Tokens de Color y Contraste WCAG 2.1 AA + 1.4.11
 
-### Modo Oscuro (Principal — Web & Apps)
+### Modo Oscuro (Principal — Carbon Matte / AMOLED opcional)
 | Token | Hex | Uso |
 | :--- | :--- | :--- |
-| `--bg-canvas` | `#0C0C0E` | Fondo base (Carbon Matte) |
-| `--bg-surface-1` | `#141417` | Tarjetas, paneles, sidebars |
-| `--bg-surface-2` | `#1C1C20` | Estados hover, inputs, modales |
-| `--border-grid` | `#27272A` | Retículas suizas y divisores (`1px solid`) |
-| `--text-primary` | `#F4F4F5` | Títulos, texto principal, trazos del isotipo |
-| `--text-secondary` | `#A1A1AA` | Metadatos, etiquetas, descripciones |
-| `--accent-crimson` | `#DC2626` | Núcleo del isotipo, punto de `JAPT.`, prefijos `//`, indicadores activos |
+| `TrueAmoled` | `#000000` | Fondo base True AMOLED (toggle en Ajustes) |
+| `BgCanvas` | `#0C0C0E` | Fondo base Carbon Matte |
+| `BgSurface1` | `#141417` | Tarjetas, paneles, barras |
+| `BgSurface2` | `#1C1C20` | Inputs, estados hover, contenedores internos |
+| `BorderGrid` | `#27272A` | Retículas suizas y divisores (`1dp solid`) |
+| `ControlBorder` | `#71717A` | Bordes de controles e inputs (`3.51:1`, WCAG 1.4.11) |
+| `TextPrimary` | `#F4F4F5` | Títulos, texto principal, botón primario (`17.78:1`) |
+| `TextSecondary` | `#A1A1AA` | Metadatos, etiquetas técnicas (`7.63:1`) |
+| `TextMuted` | `#71717A` | Etiquetas auxiliares |
+| `Crimson` | `#DC2626` | **Marca:** punto `FRAMEDATE.`, rombo `◆`, `//`, indicador activo. **Crítico:** borde de Error Boundary |
+| `TextOnDanger` | `#FFFFFF` | Texto sobre fondo `#DC2626` (`4.83:1` WCAG AA) |
+| `DangerTextDark` | `#EF4444` | Texto pequeño de error/validación sobre `#0C0C0E` (`5.19:1`) / Surface 2 (`4.51:1`) |
 
-### Modo Claro (Docs, PDFs & Modo Claro)
+### Modo Claro
 | Token | Hex | Uso |
 | :--- | :--- | :--- |
-| `--bg-light-canvas` | `#F4F4F5` | Fondo base (`#F8F8FA` opcional en presentaciones) |
-| `--bg-light-surface` | `#FFFFFF` | Tarjetas y contenedores |
-| `--border-light` | `#D4D4D8` | Líneas divisorias (`1px solid`) |
-| `--text-light-primary` | `#0C0C0E` | Títulos, texto principal, trazos del isotipo |
-| `--text-light-secondary` | `#52525B` | Texto secundario |
+| `BgLightCanvas` | `#F4F4F5` | Fondo base |
+| `BgLightSurface` | `#FFFFFF` | Tarjetas y paneles |
+| `BgLightSurface2` | `#E4E4E7` | Inputs secundarios y cajas de métricas |
+| `BorderLight` | `#D4D4D8` | Líneas divisorias (`1dp solid`) |
+| `TextLightPrimary` | `#0C0C0E` | Títulos, texto principal, botón primario (`17.78:1`) |
+| `TextLightSecondary` | `#52525B` | Texto secundario (`7.03:1`) |
+| `DangerTextLight` | `#B91C1C` | Texto pequeño de error/validación (`5.89:1` WCAG AA) |
+
+> **Regla Android:** Material You `dynamicColor = false` fijo en toda la app para preservar la identidad monocromática + carmesí quirúrgico. Recursos XML espejados en `app/src/main/res/values/japt_colors.xml` y `values-night/japt_colors.xml`.
 
 ---
 
-## 2. Tipografía
+## 2. Tipografía y Números Tabulares (`tnum`)
 
 | Rol | Familia | Peso | Uso |
 | :--- | :--- | :--- | :--- |
-| **Headings & Wordmark** | `Space Grotesk` | `700` | Títulos, encabezados y wordmark **`JAPT.`** (punto cuadrado en `#DC2626`) |
-| **Body** | `Inter` | `400` / `500` | Párrafos, interfaz general, formularios |
-| **Technical / Metadata** | `JetBrains Mono` | `500` | Prefijos (`01 //`), estados (`LIVE`), rutas, fechas EXIF, código, `japt.dev` |
+| **Headings & Wordmark** | `Space Grotesk` | `600` / `700` | Títulos, encabezados y wordmark **`FRAMEDATE.`** |
+| **Body** | `Inter` | `400` / `500` / `600` | Interfaz general, descripciones, formularios |
+| **Technical / Metadata** | `JetBrains Mono` (`tnum`) | `500` | Prefijos (`01 //`), fechas EXIF/MP4, offsets (`UTC-06:00`), rutas, badges de formato, coordenadas GPS |
 
 ---
 
-## 3. Reglas de Interfaz (Portfolio y Aplicaciones)
+## 3. Estados de Sistema y Movimiento
 
-* **Botones primarios en apps:** Usar contraste monocromático (`#F4F4F5` fondo con texto `#0C0C0E` en dark mode). **Nunca** usar `#DC2626` para botones primarios de acción para evitar conflictos visuales con errores o acciones destructivas.
-* **Geometría:** Retículas modulares suizas con bordes `1px solid #27272A`, radios mínimos (`0px`–`2px`, máximo `4px` en inputs/botones de apps diarias) y espacio negativo generoso.
-* **Arquitectura de apps:** Cada aplicación hereda el chasis base (superficies, tipografía y retícula) y puede incluir la firma discreta `by JAPT.` o el prefijo `JAPT // [APP]`.
-* **Handles:** Usar `JAPT.` y el isotipo **JP Eje Compartido** como sistema visual de marca; mantener `@pulido.dev` únicamente como handle social personal.
-
----
-
-## 4. Isotipo Oficial (`01 // JP Eje Compartido`)
-
-### SVG Estático (Dark Mode)
-*(Para Light Mode, cambiar `stroke="#F4F4F5"` a `stroke="#0C0C0E"`).*
-
-```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-  <g stroke="#F4F4F5" stroke-width="9" stroke-linecap="butt" stroke-linejoin="miter">
-    <path d="M 50 18 L 50 82" />
-    <path d="M 50 82 L 24 82 L 24 64" />
-    <path d="M 50 18 L 76 18 L 76 52 L 50 52" />
-  </g>
-  <polygon points="50,43.58 58.42,52 50,60.42 41.58,52" fill="#DC2626" />
-</svg>
-```
-
-### Curva de Animación Mecánica
-* `cubic-bezier(0.22, 1, 0.36, 1)` (mecánica, cero rebote elástico).
-* Secuencia: `01 // SPINE` (0–550 ms) → `02 // J + P` (520–1100 ms) → `03 // AI CORE` (1100–1650 ms).
+- **Loading / Skeleton:** Prohibido `CircularProgressIndicator`. Se usa `JaptGallerySkeleton()` (bloques planos `4dp` con pulso mecánico `1400ms` entre `SkeletonBase` y `SkeletonHighlight`, estático bajo `ANIMATOR_DURATION_SCALE == 0f`) y `JaptHairlineProgress()` (`2dp`, `StrokeCap.Butt`).
+- **Error Boundary:** Tarjetas de error en `Surface 1` (`#141417`) con borde `1dp solid #DC2626` (`japtDangerBorder()`), prefijo `ERR //` y texto en `japtDangerTextColor()` (`#EF4444` / `#B91C1C`), nunca fondos rojos saturados.
+- **Reduced Motion:** `rememberReducedMotion()` consulta `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` para desactivar la entrada en 3 fases de `JaptMarkIcon` y el pulso del skeleton.
+- **Curva única:** `CubicBezierEasing(0.22f, 1f, 0.36f, 1f)` (`0` rebote elástico).
 
 ---
 
-## 5. Estados de IA y Favicons en Aplicaciones
-* **Navbar / Hover:** La estructura J+P permanece fija; únicamente el rombo carmesí gira mecánicamente 90°.
-* **AI Thinking / Inferencia:** La arquitectura J+P se mantiene inmóvil; únicamente el núcleo rojo ejecuta un pulso rítmico y contenido.
-* **Favicons & App Icons:** Usar exclusivamente el isotipo sin wordmark para `16px`, `32px` y `48px` en web y para íconos iOS/Android en versiones Dark (`#0C0C0E` fondo) y Light (`#F4F4F5` / `#FFFFFF` fondo).
+## 4. App Overrides — FrameDate (`dev.japt.framedate`)
 
----
-
-## 6. Prohibiciones (Don'ts)
-* No usar brillos neón (glows), degradados llamativos, biseles 3D ni estética gamer/esports.
-* No saturar pantallas con fondos rojos (`#DC2626` es estrictamente acento).
-* No usar clichés de código (`< />`) ni estrellas curvas genéricas de IA (`✦`) en lugar del rombo central.
-* No usar animaciones con rebote elástico (`spring`/`bounce`).
-
----
-
-## 7. App Overrides — FrameDate (`dev.japt.framedate`)
-
-* **Identidad de producto:** `JAPT // FRAMEDATE` — wordmark **`FRAMEDATE.`** con punto cuadrado `#DC2626`.
-* **Tema por defecto:** **JAPT Swiss** (Dark Carbon Matte `#0C0C0E` o AMOLED `#000000` opcional; Light `#F4F4F5`).
-* **Material You opcional:** Disponible como toggle en *Ajustes → Apariencia* (`useDynamicColor = false` por defecto para preservar la identidad de marca en primer arranque y Play Store).
-* **Mapeo Compose (`Theme.kt`):**
-  * `primary = #F4F4F5` / `onPrimary = #0C0C0E` (Dark) · `primary = #0C0C0E` / `onPrimary = #F4F4F5` (Light).
-  * `surfaceContainerLow = #141417`, `surfaceContainerHigh = #1C1C20`, `outlineVariant = #27272A`.
-  * `JaptCrimson = #DC2626` usado exclusivamente en: punto del wordmark, núcleo del isotipo `ic_japt_mark`, prefijos `01 //`, indicador activo y alertas del filtro `Revisar`.
-  * `Shapes`: tarjetas, botones e inputs en `RoundedCornerShape(4.dp)` con `BorderStroke(1.dp, outlineVariant)`; badges técnicos en `RoundedCornerShape(2.dp)`.
-  * `JetBrains Mono`: obligatorio para timestamps EXIF/MP4 (`15/06/2025 09:00:00`), offsets (`UTC-06:00`), rutas (`/DCIM/Camera`), badges de formato (`JPG`, `MP4`, `DNG`) y coordenadas GPS.
+- **Identidad de producto:** `JAPT // FRAMEDATE` — wordmark **`FRAMEDATE.`** con punto cuadrado `#DC2626`, autoría `by JAPT. · japt.dev`.
+- **Isotipo:** **FrameDate Viewfinder + Chronometer + Rombo Carmesí** (`ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `ic_splash_japt_dark.xml`, `ic_splash_japt_light.xml`) con fondo Carbon Matte + micro-retícula suiza `#27272A`.
+- **Geometría:** `CardRadius = 4.dp`, `ControlRadius = 4.dp`, `BadgeRadius = 2.dp`, `BorderWidth = 1.dp`. Cero píldoras ni `CircleShape`.

@@ -2,8 +2,12 @@
 
 ## Estado Actual
 - **FrameDate `v2.0.0-rc1`** (`dev.japt.framedate`, `versionCode = 9`) con identidad completa **JAPT Swiss Industrial** (`DESIGN.md`), **51/51 unit tests PASS**, lista para generar `.aab` firmado y publicar en Google Play Store.
-- **Identidad visual y marca (JAPT Swiss Industrial):**
-  - `DESIGN.md` en la raíz con tokens oficiales y `## 7. App Overrides — FrameDate`.
+- **Identidad visual y marca (JAPT Swiss Industrial — sincronizado a `japt-dev/design-system v1.4.1`):**
+  - `DESIGN.md` en la raíz sincronizado con `design-system v1.4.1` y overrides de FrameDate.
+  - Recursos XML espejados en `app/src/main/res/values/japt_colors.xml` y `values-night/japt_colors.xml`.
+  - Tokens WCAG 2.1 AA + 1.4.11 (`DangerTextDark = #EF4444`, `DangerTextLight = #B91C1C`, `TextOnDanger = #FFFFFF`, `ControlBorder = #71717A`, `BgLightSurface2 = #E4E4E7`, `tnum` en `JetBrains Mono`), `dynamicColor = false` fijo (toggle de Material You retirado de Ajustes).
+  - Estados de sistema `v1.4.1`: `JaptGallerySkeleton()` reemplaza `CircularProgressIndicator`, `JaptHairlineProgress()` (`2.dp`, `StrokeCap.Butt`), Error Boundary con borde `1.dp solid #DC2626` en `ResultsScreen`, y soporte `ANIMATOR_DURATION_SCALE == 0f` (Reduced Motion) en `JaptMarkIcon` y Skeleton.
+  - Proyecto registrado en T3 Code como **FrameDate** (`mcp:27a722bb-f76b-44a9-97c8-5aed29c612f4`) con `framedate-viewfinder.svg` y scripts de test/build.
   - Fuentes reales empaquetadas en `app/src/main/res/font/`: `space_grotesk_bold.ttf`, `inter_regular.ttf`, `jetbrains_mono_medium.ttf`.
   - Paleta Carbon Matte (`#0C0C0E`, `#141417`, `#1C1C20`), bordes `1.dp` `#27272A`, CTAs monocromáticos `#F4F4F5`, acento carmesí quirúrgico `#DC2626`, geometría estricta `4.dp` / `2.dp` en las 5 pantallas (Material You opcional vía toggle en Ajustes).
   - `JaptComponents.kt`: `JaptWordmark`, `JaptPrefixLabel` y `JaptMarkIcon` en Compose `Canvas` (auto Dark/Light + animación mecánica en 3 fases).

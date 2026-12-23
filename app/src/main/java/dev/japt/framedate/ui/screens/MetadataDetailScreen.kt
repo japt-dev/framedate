@@ -42,7 +42,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -196,7 +195,7 @@ fun MetadataDetailScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (isLoading) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                dev.japt.framedate.ui.theme.JaptHairlineProgress()
             }
 
             // 1. Visual Preview Card (Swiss 4dp + 1dp border)

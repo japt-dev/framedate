@@ -139,16 +139,6 @@ fun SettingsScreen(
                     }
                 }
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    SettingsDivider()
-                    SettingsSwitchRow(
-                        title = "Color dinámico (Material You)",
-                        subtitle = "Desactivado usa el tema oficial JAPT Swiss; activado adopta tu fondo de pantalla",
-                        checked = settings.useDynamicColor,
-                        onCheckedChange = { v -> onUpdateSettings { it.copy(useDynamicColor = v) } }
-                    )
-                }
-
                 SettingsDivider()
                 SettingsSwitchRow(
                     title = "Negro AMOLED puro",

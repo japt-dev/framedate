@@ -140,13 +140,9 @@ fun ResultsScreen(
             item {
                 Card(
                     shape = RoundedCornerShape(JaptTokens.CardRadius),
-                    border = japtGridBorder(),
+                    border = if (failureCount == 0) japtGridBorder() else dev.japt.framedate.ui.theme.japtDangerBorder(),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (failureCount == 0) {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        } else {
-                            MaterialTheme.colorScheme.errorContainer
-                        }
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
                 ) {
                     Row(
@@ -166,8 +162,9 @@ fun ResultsScreen(
                         Spacer(Modifier.width(14.dp))
                         Column {
                             JaptPrefixLabel(
-                                prefix = if (failureCount == 0) "OK" else "WARN",
-                                label = if (failureCount == 0) "BATCH COMPLETADO" else "REVISAR ERRORES"
+                                prefix = if (failureCount == 0) "OK" else "ERR",
+                                label = if (failureCount == 0) "BATCH COMPLETADO" else "REVISAR ERRORES",
+                                isError = failureCount > 0
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
@@ -193,7 +190,7 @@ fun ResultsScreen(
             items(results, key = { it.item.id }) { res ->
                 Card(
                     shape = RoundedCornerShape(JaptTokens.CardRadius),
-                    border = japtGridBorder(),
+                    border = if (res.success) japtGridBorder() else dev.japt.framedate.ui.theme.japtDangerBorder(),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
@@ -210,7 +207,7 @@ fun ResultsScreen(
                             tint = if (res.success) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.error
+                                JaptTokens.Crimson
                             },
                             modifier = Modifier.size(24.dp)
                         )
@@ -242,7 +239,11 @@ fun ResultsScreen(
                             Text(
                                 text = res.message,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (res.success) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    dev.japt.framedate.ui.theme.japtDangerTextColor()
+                                }
                             )
                         }
                     }

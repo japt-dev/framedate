@@ -31,24 +31,34 @@ import dev.japt.framedate.R
  * monochromatic high-contrast primary actions, and surgical #DC2626 crimson accent (<=5-10%).
  */
 object JaptTokens {
-    // Dark (Carbon Matte — Primary)
+    // Dark (Carbon Matte — Primary, design-system v1.4.1)
+    val TrueAmoled = Color(0xFF000000)
     val BgCanvas = Color(0xFF0C0C0E)
     val BgSurface1 = Color(0xFF141417)
     val BgSurface2 = Color(0xFF1C1C20)
     val BorderGrid = Color(0xFF27272A)
+    val ControlBorder = Color(0xFF71717A) // WCAG 1.4.11 (3.51:1 Dark / 3.81:1 Light)
     val TextPrimary = Color(0xFFF4F4F5)
     val TextSecondary = Color(0xFFA1A1AA)
+    val TextMuted = Color(0xFF71717A)
+    val DangerTextDark = Color(0xFFEF4444) // WCAG AA 5.19:1 on Canvas / 4.51:1 on Surface 2
+    val SkeletonBaseDark = Color(0xFF141417)
+    val SkeletonHighlightDark = Color(0xFF1C1C20)
 
     // Light
     val BgLightCanvas = Color(0xFFF4F4F5)
     val BgLightSurface = Color(0xFFFFFFFF)
-    val BgLightSurface2 = Color(0xFFEBEBEE)
+    val BgLightSurface2 = Color(0xFFE4E4E7)
     val BorderLight = Color(0xFFD4D4D8)
     val TextLightPrimary = Color(0xFF0C0C0E)
     val TextLightSecondary = Color(0xFF52525B)
+    val DangerTextLight = Color(0xFFB91C1C) // WCAG AA 5.89:1 on Light Canvas
+    val SkeletonBaseLight = Color(0xFFE4E4E7)
+    val SkeletonHighlightLight = Color(0xFFF4F4F5)
 
     // Surgical Brand Accent (never used as primary CTA button fill)
     val Crimson = Color(0xFFDC2626)
+    val TextOnDanger = Color(0xFFFFFFFF) // WCAG AA 4.83:1 on #DC2626
     val CrimsonContainerDark = Color(0xFF2B1113)
     val CrimsonContainerLight = Color(0xFFFEE2E2)
 
@@ -60,6 +70,12 @@ object JaptTokens {
 
     // Mechanical Motion (zero spring/bounce)
     val MechanicalEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    const val DurationInstantMs = 100
+    const val DurationFastMs = 150
+    const val DurationNormalMs = 250
+    const val DurationSlowMs = 400
+    const val DurationSkeletonMs = 1400
+    const val DurationSignatureMs = 1650
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -151,7 +167,7 @@ private val JaptDarkColors = darkColorScheme(
     outline = JaptTokens.BorderGrid,
     outlineVariant = JaptTokens.BorderGrid,
     error = JaptTokens.Crimson,
-    onError = JaptTokens.TextPrimary,
+    onError = JaptTokens.TextOnDanger,
     errorContainer = JaptTokens.CrimsonContainerDark,
     onErrorContainer = JaptTokens.TextPrimary
 )
@@ -183,7 +199,7 @@ private val JaptLightColors = lightColorScheme(
     outline = JaptTokens.BorderLight,
     outlineVariant = JaptTokens.BorderLight,
     error = JaptTokens.Crimson,
-    onError = JaptTokens.BgLightSurface,
+    onError = JaptTokens.TextOnDanger,
     errorContainer = JaptTokens.CrimsonContainerLight,
     onErrorContainer = Color(0xFF7F1D1D)
 )
@@ -251,13 +267,15 @@ private val JaptTypography = Typography(
         fontFamily = JetBrainsMonoFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 16.sp,
+        fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
         fontFamily = JetBrainsMonoFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
-        lineHeight = 15.sp
+        lineHeight = 15.sp,
+        fontFeatureSettings = "tnum"
     )
 )
 
@@ -274,6 +292,28 @@ fun japtGridBorder(): BorderStroke = BorderStroke(
     width = JaptTokens.BorderWidth,
     color = MaterialTheme.colorScheme.outlineVariant
 )
+
+@Composable
+fun japtControlBorder(): BorderStroke = BorderStroke(
+    width = JaptTokens.BorderWidth,
+    color = JaptTokens.ControlBorder
+)
+
+@Composable
+fun japtDangerBorder(): BorderStroke = BorderStroke(
+    width = JaptTokens.BorderWidth,
+    color = JaptTokens.Crimson
+)
+
+/**
+ * WCAG AA small error/alert text color (design-system v1.4.1):
+ * #EF4444 on Dark (5.19:1) and #B91C1C on Light (5.89:1).
+ */
+@Composable
+fun japtDangerTextColor(): Color {
+    val isDarkSurface = MaterialTheme.colorScheme.background.red < 0.5f
+    return if (isDarkSurface) JaptTokens.DangerTextDark else JaptTokens.DangerTextLight
+}
 
 /**
  * JAPT Swiss Industrial UI System by default (Carbon Matte #0C0C0E, 1dp #27272A borders,
